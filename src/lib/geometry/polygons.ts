@@ -72,6 +72,39 @@ function segmentsIntersect(
 }
 
 export function hasSelfIntersections(points: Point[]): boolean {
+  // Most contour edges are far apart. Sweep edge bounds before invoking the
+  // unchanged exact predicate; keep the exhaustive path for small rings and
+  // extreme/non-finite inputs, including their existing floating-point behavior.
+  if (points.length >= 32 && points.every((point) =>
+    Number.isFinite(point.x) && Number.isFinite(point.y) &&
+    Math.abs(point.x) <= 1e9 && Math.abs(point.y) <= 1e9,
+  )) {
+    const edges = points.map((start, index) => {
+      const end = points[(index + 1) % points.length];
+      return {
+        index, start, end,
+        minX: Math.min(start.x, end.x), maxX: Math.max(start.x, end.x),
+        minY: Math.min(start.y, end.y), maxY: Math.max(start.y, end.y),
+      };
+    }).sort((a, b) => a.minX - b.minX || a.index - b.index);
+
+    for (let first = 0; first < edges.length; first += 1) {
+      const edge = edges[first];
+      for (let second = first + 1; second < edges.length; second += 1) {
+        const candidate = edges[second];
+        if (candidate.minX > edge.maxX + GEOMETRY_EPSILON) break;
+        if (candidate.minY > edge.maxY + GEOMETRY_EPSILON ||
+            edge.minY > candidate.maxY + GEOMETRY_EPSILON ||
+            (edge.index + 1) % points.length === candidate.index ||
+            (candidate.index + 1) % points.length === edge.index) continue;
+        if (segmentsIntersect(edge.start, edge.end, candidate.start, candidate.end)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   for (let first = 0; first < points.length; first += 1) {
     const firstNext = (first + 1) % points.length;
 
