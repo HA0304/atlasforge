@@ -45,11 +45,35 @@ AtlasForge is a browser-based fictionagl map editor.
 - npm run test
 - npm run build
 
-## Git Workflow
-- Work on feature branches.
-- Make meaningful commits after each module.
-- Never force-push or rewrite main history.
+## Git workflow
+
+- Automatically commit and push each completed, verified feature batch.
+- Run relevant tests before committing.
+- Stage only task-related files, never blindly use `git add .`.
+- Use descriptive conventional commit messages.
+- Push to the current feature branch only.
+- Never push directly to `main`.
 - Do not auto-merge pull requests.
+- Never force-push, rebase, reset history, delete remote branches, or update unrelated remote branches.
+- Never commit credentials, `.env` files, or generated artifacts.
+- If tests fail, do not commit or push.
+- If a push fails, report the error. Do not attempt destructive fixes.
+- Report the commit hash and remote branch after a successful push.
+
+## Token-efficient development rules
+
+- Never dump entire files with cat unless they are small and directly relevant.
+- Prefer rg and bounded sed output for source inspection.
+- Read architecture documents once per task, not repeatedly.
+- Run targeted tests during implementation.
+- Run full tests, lint and build only at batch boundaries.
+- Redirect verbose test/build output to log files.
+- Inspect concise failure summaries before detailed traces.
+- Maximum two attempts per failed fix before reporting the blocker.
+- Never change test expectations merely to make tests pass.
+- Do not skip tests for changed business logic.
+- Return only changed files, test results and unresolved issues.
+- Commit and push completed, verified task-related changes automatically under the Git workflow above. Deployments require explicit approval.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
