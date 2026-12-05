@@ -29,11 +29,24 @@ describe('PostgreSQL RLS and atomic revisions',()=>{
   await db.exec(readFileSync('supabase/migrations/202612040002_private_terrain_storage.sql','utf8'));
   await db.exec(readFileSync('supabase/migrations/202612040003_transport_views.sql','utf8'));
   await db.exec(readFileSync('supabase/migrations/202612050001_studio_dataset.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/202612050002_ai_budget.sql','utf8'));
  },30000);
  afterAll(async()=>{await db?.close();});
  beforeEach(async()=>{
-  await db.exec('reset role;truncate public.map_operation_receipts,public.map_revisions,public.map_assets,public.maps,storage.objects cascade;');
+  await db.exec('reset role;truncate public.ai_requests,public.map_operation_receipts,public.map_revisions,public.map_assets,public.maps,storage.objects cascade;');
+  await db.exec("update app_private.ai_limits set enabled=false,model='',input_price_micro_per_million=0,output_price_micro_per_million=0,global_daily_micro=1000000,user_daily_micro=250000,requests_per_minute=5");
   await user(alice);
+ });
+ it('enforces distributed AI rate and cost limits with private immutable reservations',async()=>{
+  await expect(rpc('reserve_ai_request',[randomUUID(),'query'])).rejects.toThrow(/AI_DISABLED/);
+  await db.exec("reset role;update app_private.ai_limits set enabled=true,model='test-model',input_price_micro_per_million=1000000,output_price_micro_per_million=2000000,requests_per_minute=2");
+  await user(alice);
+  await rpc('reserve_ai_request',[randomUUID(),'query']);await rpc('reserve_ai_request',[randomUUID(),'generate']);
+  await expect(rpc('reserve_ai_request',[randomUUID(),'query'])).rejects.toThrow(/AI_RATE_LIMIT/);
+  await expect(db.query('delete from public.ai_requests')).rejects.toThrow(/permission/);
+  await user(bob);expect((await db.query('select * from public.ai_requests')).rows).toEqual([]);
+  await db.exec('reset role;update app_private.ai_limits set global_daily_micro=1');await user(bob);
+  await expect(rpc('reserve_ai_request',[randomUUID(),'query'])).rejects.toThrow(/AI_BUDGET_LIMIT/);
  });
  it('validates Studio metadata in direct RPCs and preserves it through commits/restores',async()=>{
   const {importGeoJSON}=await import('../studio/geojson');

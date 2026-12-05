@@ -1,3 +1,4 @@
+import {measuredHandler} from '@/lib/observability/events';
 import { createHmac } from 'node:crypto';
 import {cloudContext,requireUser,requireMutation,boundedBody,json,cloudFailure,dbError,CloudError,type CloudContext} from '@/lib/cloud/server';
 import {record,UUID,validateV2,enforceDocumentLimits,preflightDocumentLimits,terrainHash,type MapDocumentV2} from '@/lib/map/v2';
@@ -103,6 +104,6 @@ async function dispatch(request:Request,paths:string[],c:CloudContext):Promise<R
  throw new CloudError(404,'NOT_FOUND','Unknown map operation.');
 }
 async function handle(request:Request,context:Context){let c;try{c=await cloudContext(request);return await dispatch(request,(await context.params).path??[],c);}catch(error){return cloudFailure(error,c?.headers);}}
-export const GET=handle;
-export const POST=handle;
-export const PUT=handle;
+export const GET=measuredHandler('cloud',handle);
+export const POST=measuredHandler('cloud',handle);
+export const PUT=measuredHandler('cloud',handle);

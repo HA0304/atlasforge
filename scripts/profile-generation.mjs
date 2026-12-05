@@ -97,5 +97,8 @@ try {
     method: { runs, warmups, resolutions, seeds, worldWidth: 1200, worldHeight: 800, timing: 'sequential Node/Vite SSR runs; opt-in six-stage instrumentation; hashing excluded; nearest-rank percentiles', baselinePath },
     sources, rankings, results,
   }, null, 2) + '\n');
+  const csv=['resolution,seed,run,totalMs,'+stageNames.join(',')];
+  for(const row of results)row.samples.forEach((sample,run)=>csv.push([row.resolution,row.seed,run,sample.totalMs,...stageNames.map(stage=>sample.stages[stage])].join(',')));
+  await writeFile(output.replace(/\.json$/i,'.csv'),csv.join('\n')+'\n');
   console.log('Top stages: ' + rankings.slice(0, 3).map(row => row.stage).join(' > '));
 } finally { delete globalThis.__atlasforgeStages; await server.close(); }

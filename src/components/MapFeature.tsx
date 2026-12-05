@@ -1,3 +1,4 @@
+import type { FeatureV2 } from '@/lib/map/v2';
 import { safePaint } from "@/lib/map/styles";
 import type { MouseEvent, PointerEvent } from "react";
 import { memo, useMemo } from "react";
@@ -22,6 +23,8 @@ export interface MapFeatureProps {
     ringIndex: number,
   ) => void;
   viewportScale: number;
+  nativeFeature?: FeatureV2;
+  interactive?: boolean;
 }
 
 function ringPath(points: PolygonFeature["points"]): string {
@@ -47,9 +50,11 @@ export function polygonPathForFeature(polygon: PolygonFeature): string {
 function FeatureShape({
   feature,
   invalid,
+  nativeFeature,
 }: {
   feature: PolygonFeature | LabelFeature;
   invalid: boolean;
+  nativeFeature?: FeatureV2;
 }) {
   if (feature.kind === "polygon") {
     const isLandmass =
@@ -61,18 +66,18 @@ function FeatureShape({
         <path
           data-map-feature-shape
           d={polygonPath(feature)}
-          fill={isLandmass ? "url(#atlas-land-gradient)" : safePaint(feature.fill)}
+          fill={isLandmass && !nativeFeature ? "url(#atlas-land-gradient)" : safePaint(feature.fill)}
           fillOpacity={isCountry ? 0.24 : undefined}
           fillRule="evenodd"
-          stroke={invalid ? "#C9463D" : isCountry ? "#877852" : "none"}
+          stroke={invalid ? "#C9463D" : nativeFeature ? safePaint(feature.stroke) : isCountry ? "#877852" : "none"}
           strokeOpacity={isCountry ? 0.72 : undefined}
-          strokeWidth={invalid ? 3 : isCountry ? 1.15 : 0}
+          strokeWidth={invalid ? 3 : nativeFeature || isCountry ? 1.15 : 0}
           strokeDasharray={invalid ? "5 4" : undefined}
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
           filter={isLandmass ? "url(#atlas-land-shadow)" : undefined}
         />
-        {isLandmass ? (
+        {isLandmass && !nativeFeature ? (
           <path
             d={polygonPath(feature)}
             fill="url(#atlas-land-grain)"
@@ -85,6 +90,10 @@ function FeatureShape({
     );
   }
 
+  if(nativeFeature?.kind==='settlement') return <g data-settlement-kind={nativeFeature.settlementKind}>
+    <circle cx={feature.position.x} cy={feature.position.y} r={nativeFeature.radius} fill={safePaint(feature.color)} stroke="#fff" strokeWidth={1.5}/>
+    <text x={feature.position.x} y={feature.position.y-nativeFeature.radius-7} fill={safePaint(feature.color)} fontSize={Math.max(12,nativeFeature.radius*2)} textAnchor="middle">{feature.text}</text>
+  </g>;
   return (
     <text
       x={feature.position.x}
@@ -116,8 +125,11 @@ export function MapFeature({
   onPointerDown,
   onVertexPointerDown,
   viewportScale,
+  nativeFeature,
+  interactive = true,
 }: MapFeatureProps) {
   function handleClick(event: MouseEvent<SVGGElement>) {
+    if(!interactive)return;
     event.stopPropagation();
     onSelect(feature.id);
   }
@@ -129,7 +141,7 @@ export function MapFeature({
       onPointerDown={(event) => onPointerDown(event, feature.id)}
       aria-label={`${feature.kind === "polygon" ? feature.name : feature.text}${invalid ? " — spatial validation issue" : ""}`}
     >
-      <FeatureShape feature={feature} invalid={invalid} />
+      <FeatureShape feature={feature} invalid={invalid} nativeFeature={nativeFeature} />
       {selected && feature.kind === "polygon" ? (
         <>
           <path

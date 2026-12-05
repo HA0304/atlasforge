@@ -1,0 +1,66 @@
+{
+  "environment": {
+    "at": "2026-12-05T11:07:15.426Z",
+    "node": "v24.17.0",
+    "platform": "linux",
+    "release": "6.18.33.1-microsoft-standard-WSL2",
+    "cpu": "AMD Ryzen 7 5700U with Radeon Graphics",
+    "logicalCpus": 16,
+    "totalMemoryBytes": 7973015552,
+    "commit": "a8d84999343ba7f13a09bf7de0af174145be48f7",
+    "sourceSha256": "3424be8ff771f38290f296adcc53e30e98e88a0c1e414ae3b923e03e13cc428c",
+    "workingTree": "Source fingerprint records the measured working tree; HEAD alone may not contain pending changes."
+  },
+  "fixture": "100 public deterministic attributed rectangles",
+  "deterministicAstOracle": [
+    {
+      "id": "count-all",
+      "expectedCount": 100,
+      "actualCount": 100,
+      "passed": true
+    },
+    {
+      "id": "select-all",
+      "expectedCount": 100,
+      "actualCount": 100,
+      "passed": true
+    },
+    {
+      "id": "validate",
+      "expectedCount": 100,
+      "actualCount": 100,
+      "passed": true
+    },
+    {
+      "id": "parks",
+      "expectedCount": 34,
+      "actualCount": 34,
+      "passed": true
+    },
+    {
+      "id": "score",
+      "expectedCount": 50,
+      "actualCount": 50,
+      "passed": true
+    },
+    {
+      "id": "bbox",
+      "expectedCount": 60,
+      "actualCount": 60,
+      "passed": true
+    }
+  ],
+  "live": {
+    "status": "not_run",
+    "reason": "Provider URL/key/model unavailable",
+    "layer": "provider planning + deterministic evaluation; independent from authenticated HTTP workflow verification",
+    "runs": 3,
+    "warmups": 1,
+    "model": null,
+    "accuracy": null,
+    "latency": null,
+    "estimatedCostMicro": null,
+    "reservationCeilingMicro": 250000,
+    "samples": []
+  }
+}
