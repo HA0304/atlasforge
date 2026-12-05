@@ -77,6 +77,10 @@ try {
   const target=(await send('Target.createTarget',{url:'about:blank',browserContextId:context},true)).targetId;
   pageSession=(await send('Target.attachToTarget',{targetId:target,flatten:true},true)).sessionId;
   await send('Page.enable');await send('Runtime.enable');
+  if(process.env.VERCEL_AUTOMATION_BYPASS_SECRET){
+    await send('Network.enable');
+    await send('Network.setExtraHTTPHeaders',{headers:{'x-vercel-protection-bypass':process.env.VERCEL_AUTOMATION_BYPASS_SECRET,'x-vercel-set-bypass-cookie':'true'}});
+  }
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   for(const workspace of ['studio','sandbox']) {
     await navigate(workspace);
@@ -170,7 +174,7 @@ try {
   assert.ok(await evaluate("['BUTTON','A'].includes(document.activeElement.tagName) && getComputedStyle(document.activeElement).outlineStyle!=='none'"),'Keyboard focus is not visible');
   await screenshot('sandbox-mobile-simple-light');
   assert.deepEqual(errors,[],'Browser runtime exceptions');
-  await save('browser',{environment:environment(),browser:await evaluate('navigator.userAgent'),method:{warmups:1,runs:3,resolution:256,seed:42,probe:'10ms main-thread timer during real Worker workflow; deltas include event-loop and UI overhead, not an FPS metric'},samples:responsiveness,workflowLatency:summary(responsiveness.map(r=>r.durationMs)),timerInterval:summary(responsiveness.flatMap(r=>r.deltas))},responsiveness.flatMap(r=>r.deltas.map((delta,interval)=>({run:r.run,resolution:r.resolution,seed:r.seed,workflowDurationMs:r.durationMs,interval,timerIntervalMs:delta}))));
+  await save(process.env.ATLASFORGE_BENCHMARK_NAME??'browser',{environment:environment(),measuredTarget:origin,sourceProvenance:'Fingerprint describes the test runner checkout; remote deployment commit must be verified separately.',browser:await evaluate('navigator.userAgent'),method:{warmups:1,runs:3,resolution:256,seed:42,probe:'10ms main-thread timer during real Worker workflow; deltas include event-loop and UI overhead, not an FPS metric'},samples:responsiveness,workflowLatency:summary(responsiveness.map(r=>r.durationMs)),timerInterval:summary(responsiveness.flatMap(r=>r.deltas))},responsiveness.flatMap(r=>r.deltas.map((delta,interval)=>({run:r.run,resolution:r.resolution,seed:r.seed,workflowDurationMs:r.durationMs,interval,timerIntervalMs:delta}))));
   console.log('PASS invalid import/recovery visibility, responsive drawer, visible keyboard focus; eight desktop screenshots captured.');
   console.log(`Screenshots: ${output}`);
 } finally {

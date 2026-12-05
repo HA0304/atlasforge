@@ -21,6 +21,7 @@ export function equalToken(a:string,b:string):boolean{
 export async function cloudContext(request:Request){
  const config=configuration();const headers=new Headers({'cache-control':'private, no-store'});
  const client=createServerClient(config.url,config.key,{
+  cookieOptions:{httpOnly:true,secure:config.origin.startsWith('https://'),sameSite:'lax',path:'/'},
   cookies:{getAll:()=>parseCookieHeader(request.headers.get('cookie')??'').map(c=>({name:c.name,value:c.value??''})),
    setAll:(values,cacheHeaders)=>{for(const {name,value,options}of values)headers.append('set-cookie',serializeCookieHeader(name,value,options));if(cacheHeaders)for(const [k,v]of Object.entries(cacheHeaders))headers.set(k,v);}},
  });
