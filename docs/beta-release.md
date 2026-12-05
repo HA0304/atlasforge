@@ -1,6 +1,32 @@
 # Beta release operations — December 12 target
 
-Authoritative alongside `architecture-decisions.md`, `persistence-contract.md` and `acceptance-tests.md`. No hosted deployment or database mutation has been performed by this implementation session. The visual candidate at `/design-preview` requires human approval before rollout; `/` retains the working Sandbox editor.
+Authoritative alongside `architecture-decisions.md`, `persistence-contract.md` and `acceptance-tests.md`. Current evidence is in `RELEASE_REPORT.md`; older checklist text below is retained as historical requirements and superseded where this section states otherwise.
+
+## December 5 release operations update
+
+The user approved the UI, CI changes, additive hosted migrations and preview-then-production deployment. `/` redirects to `/studio`; both workspaces use the approved shared shell. The existing Sydney Supabase project is retained, with five migrations applied and rolled-back hosted SQL boundary checks passing. No replacement resource is needed. Preview currently shares that project by explicit user direction; separate preview isolation remains unresolved. Do not run destructive or retained-fixture tests against it.
+
+Vercel project `atlasforge` is already linked to the current feature branch's repository. Node 24, server configuration and region `syd1` are configured. Use the linked scope, push only the current feature branch and inspect its preview build. If the Git integration does not create a preview, use `npx vercel deploy --scope hassan-amir1`. Inspect build errors before retrying. Run browser checks against the returned URL, then `npm run smoke:production -- --url https://PREVIEW --require-cloud`. Approve release gates from evidence before `npx vercel deploy --prod --scope hassan-amir1`; verify the resulting production URL with the same smoke command and real user workflows. Never infer success from a CLI URL alone.
+
+Required server variables: `APP_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `ASSET_VERIFICATION_SECRET`. Production `APP_ORIGIN` must be the exact HTTPS origin. Preview uses trusted `VERCEL_URL` in `src/lib/cloud/server.ts`, not the incoming Host header. Add exact preview/production `/auth/callback` URLs to Supabase's allowed redirects and use the production origin as Auth site URL. Preserve existing GitHub provider credentials. Verify login, refresh, sign-out, owner separation, save/reload, commits/diff/restore and portable export in the actual app.
+
+Optional AI: `MAP_SPEC_PROVIDER_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `MAP_SPEC_PROVIDER_MODEL=gemini-2.5-flash-lite`, secret `MAP_SPEC_PROVIDER_KEY` from Google AI Studio. No OpenRouter or public-prefixed key. Native `app_private.ai_limits` replaces the external-gateway prerequisite; the legacy gateway remains optional. Keep disabled until key/model/prices are correct. A privileged operator may update the singleton to model `gemini-2.5-flash-lite`, input/output microUSD-per-million `100000`/`400000`, and `enabled=true` after billing approval. Defaults are $1 global/day, $0.25/account/day, five requests/minute/account. No runtime service-role key is required. Run `npm run bench:ai` with private credentials and reviewed benchmark prices; disable AI if live correctness gates fail.
+
+`npm run verify:hosted -- --verify` runs the hosted rollback-only security check using an operator's local Supabase management login. `--apply-pending` is an explicit additional operation: review migration files first. No access token is logged or committed. This check does not replace GitHub sessions, real uploaded bytes or independent concurrent clients.
+
+### Diagnostics
+
+Start with `/api/health`, then Vercel deployment/build/runtime logs filtered to the affected deployment and time. Correlate `x-request-id` with structured `kind=workflow` events; group outcome counts and duration by workflow/status. `kind=ai_usage` events separately contain upstream token counts and price estimates, never prompts/maps/keys. A missing cost is unknown, not free. Check Supabase logs, migration state, RLS and Storage policies without dumping row content. Reproduce failures using synthetic local data. Do not log cookies, authorization headers, full provider responses or exceptions containing user text. Record incident time, request ID, safe error code and recovery outcome.
+
+### Backup and recovery
+
+Before broad rollout, name a recovery owner and inspect **Database → Backups** in the existing Supabase dashboard. Confirm the plan's actual backup/PITR entitlement, retention and latest successful backup; these are **unverified**, not guaranteed by this repository. Database backups do not back up Storage object bytes: schedule a separate private export of `map-terrain` objects with key/checksum inventory. Keep encrypted logical database backups and Storage manifests off the application host under restricted access; never commit them. Record schedule, retention and restore credentials outside source control.
+
+Drill recovery into an isolated project: restore database roles/schema/data with reviewed Supabase tooling, restore private terrain bytes under original immutable keys, configure Auth callbacks and server secrets, then validate document/asset checksums, RLS, current documents and revision chains. Never overwrite the production database as a drill. A single document can recover through a new working-copy restore and new commit; never delete/rewrite history. A full restore must preserve original map/revision IDs, parent/head references and asset IDs. Verifier-key rotation invalidates outstanding verification tokens; use the same securely provisioned key in database and server, preserving already finalized assets. Roll back Vercel only to a v2/dataset-compatible deployment; never run down-migrations over retained documents. Document RPO/RTO from a real drill before claiming them.
+
+---
+
+The following original checklist retains outstanding requirements; references to an unapproved UI, missing hosted project, mandatory external gateway and no hosted migrations are superseded by the update above.
 
 ## Local verification
 

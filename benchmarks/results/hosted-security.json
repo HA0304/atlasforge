@@ -1,0 +1,60 @@
+{
+  "at": "2026-12-05T10:59:47.321Z",
+  "project": "existing-linked-project",
+  "appliedVersions": [
+    "202612040001",
+    "202612040002",
+    "202612040003",
+    "202612050001",
+    "202612050002"
+  ],
+  "newMigrations": [
+    {
+      "version": "202612050002",
+      "file": "202612050002_ai_budget.sql",
+      "sha256": "cf5cf28f69439875f04ab06855ab38b5c3241f8e91c59feaca766e36304d5787",
+      "existingDataCountsUnchanged": true
+    }
+  ],
+  "checks": [
+    {
+      "name": "protected-table RLS",
+      "passed": true,
+      "tables": [
+        {
+          "tablename": "ai_requests",
+          "rowsecurity": true
+        },
+        {
+          "tablename": "map_assets",
+          "rowsecurity": true
+        },
+        {
+          "tablename": "map_operation_receipts",
+          "rowsecurity": true
+        },
+        {
+          "tablename": "map_revisions",
+          "rowsecurity": true
+        },
+        {
+          "tablename": "maps",
+          "rowsecurity": true
+        }
+      ]
+    },
+    {
+      "name": "private terrain bucket",
+      "passed": true
+    },
+    {
+      "name": "hosted SQL create/save/commit/restore, stale CAS, owner isolation, storage policy and forged finalize",
+      "passed": true,
+      "fixtures": "rolled back within PL/pgSQL subtransaction; no test users/maps/assets retained"
+    }
+  ],
+  "limitations": [
+    "SQL role/claim checks are real hosted PostgreSQL tests; they do not substitute for an interactive GitHub OAuth session or independent concurrent clients."
+  ],
+  "githubOAuthConfigured": true
+}
