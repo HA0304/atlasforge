@@ -1,3 +1,4 @@
+import type { FeatureV2 } from '../map/v2';
 import { visibleFeatures } from "../map/layers";
 import { safePaint } from "../map/styles";
 import type { LabelFeature, MapDocument, PolygonFeature, Point } from "../map/types";
@@ -25,16 +26,16 @@ function ringPath(points: Point[]): string {
     .join(" ")} Z`;
 }
 
-function polygonMarkup(feature: PolygonFeature): string {
+function polygonMarkup(feature: PolygonFeature, native?:FeatureV2): string {
   const d = [feature.points, ...(feature.holes ?? [])].map(ringPath).join(" ");
   const isLandmass =
     feature.geography?.role === "continent" ||
     feature.geography?.role === "island";
   const isCountry = feature.geography?.role === "country";
-  const fill = isLandmass ? "url(#atlas-land-gradient)" : escapeXml(safePaint(feature.fill));
-  const stroke = isCountry ? "#877852" : isLandmass ? "none" : "#6e6449";
+  const fill = isLandmass && !native ? "url(#atlas-land-gradient)" : escapeXml(safePaint(feature.fill));
+  const stroke = native ? escapeXml(safePaint(feature.stroke)) : isCountry ? "#877852" : isLandmass ? "none" : "#6e6449";
   const filter = isLandmass ? ` filter="url(#atlas-land-shadow)"` : "";
-  return `<path d="${d}" fill="${fill}" fill-opacity="${isCountry ? 0.24 : 1}" fill-rule="evenodd" stroke="${stroke}" stroke-opacity="${isCountry ? 0.72 : 1}" stroke-width="${isCountry ? 1.15 : 0}" stroke-linejoin="round"${filter}/>${isLandmass ? `<path d="${d}" fill="url(#atlas-land-grain)" fill-opacity=".25" fill-rule="evenodd"/>` : ""}`;
+  return `<path d="${d}" fill="${fill}" fill-opacity="${isCountry ? 0.24 : 1}" fill-rule="evenodd" stroke="${stroke}" stroke-opacity="${isCountry ? 0.72 : 1}" stroke-width="${isCountry || native ? 1.15 : 0}" stroke-linejoin="round"${filter}/>${isLandmass && !native ? `<path d="${d}" fill="url(#atlas-land-grain)" fill-opacity=".25" fill-rule="evenodd"/>` : ""}`;
 }
 
 function coastlineMarkup(
@@ -59,7 +60,8 @@ function coastlineMarkup(
   return `<path d="${d}" fill="none" stroke="${escapeXml(safePaint(feature.stroke))}" stroke-width="2" stroke-linejoin="round"/>`;
 }
 
-function labelMarkup(feature: LabelFeature): string {
+function labelMarkup(feature: LabelFeature, native?:FeatureV2): string {
+  if(native?.kind==='settlement')return `<g data-settlement-kind="${native.settlementKind}"><circle cx="${feature.position.x}" cy="${feature.position.y}" r="${native.radius}" fill="${escapeXml(safePaint(feature.color))}" stroke="#fff"/><text x="${feature.position.x}" y="${feature.position.y-native.radius-7}" fill="${escapeXml(safePaint(feature.color))}" font-size="${Math.max(12,native.radius*2)}" text-anchor="middle">${escapeXml(feature.text)}</text></g>`;
   return `<text x="${feature.position.x.toFixed(2)}" y="${feature.position.y.toFixed(2)}" fill="${escapeXml(safePaint(feature.color))}" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="${feature.fontSize}" letter-spacing=".35" paint-order="stroke" stroke="#e9ddbd" stroke-opacity=".72" stroke-width="2.2" stroke-linejoin="round" text-anchor="middle" dominant-baseline="middle">${escapeXml(feature.text)}</text>`;
 }
 
@@ -68,7 +70,7 @@ export function serializeMapToSvg(document: MapDocument): string {
   const polygons = artwork.filter(
     (feature): feature is PolygonFeature => feature.kind === "polygon",
   );
-  const isGeographicMap = polygons.some(
+  const isGeographicMap = !document.sourceV2?.dataset && polygons.some(
     (feature) =>
       feature.geography?.role === "continent" ||
       feature.geography?.role === "island",
@@ -79,9 +81,9 @@ export function serializeMapToSvg(document: MapDocument): string {
   const content = groups.map(group => {
     const polygons = group.filter((f): f is PolygonFeature => f.kind === 'polygon');
     const labels = group.filter((f): f is LabelFeature => f.kind === 'label');
-    return polygons.map(polygonMarkup).join('') + polygons.filter(f => f.geography?.role === 'continent' || f.geography?.role === 'island')
+    return polygons.map(f=>polygonMarkup(f,source.get(f.id))).join('') + polygons.filter(f => !document.sourceV2?.dataset && (f.geography?.role === 'continent' || f.geography?.role === 'island'))
       .map(f => serializeTerrainRelief(f, document.width, document.height)).join('') +
-      polygons.map(f => coastlineMarkup(f, document.width, document.height)).join('') + labels.map(labelMarkup).join('');
+      (document.sourceV2?.dataset ? '' : polygons.map(f => coastlineMarkup(f, document.width, document.height)).join('')) + labels.map(f=>labelMarkup(f,source.get(f.id))).join('');
   }).join('');
   const mapBackground = isGeographicMap ? "#68aaa7" : "#F7F5EF";
 

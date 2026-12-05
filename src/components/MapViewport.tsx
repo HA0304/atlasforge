@@ -526,7 +526,7 @@ export function MapViewport({
     event: ReactPointerEvent<SVGGElement>,
     featureId: string,
   ) {
-    if (spaceRef.current || event.button === 1) return;
+    if (mode !== "select" || spaceRef.current || event.button === 1) return;
     onSelectFeature?.(featureId);
     suppressClickRef.current = true;
 
@@ -587,13 +587,14 @@ export function MapViewport({
     onVertexDragStart?.(featureId, vertexIndex, ringIndex);
   }
 
-  const isGeographicMap = map.features.some(
+  const isGeographicMap = appearance !== "studio" && map.features.some(
     (feature) =>
       feature.kind === "polygon" &&
       (feature.geography?.role === "continent" ||
         feature.geography?.role === "island"),
   );
   const artwork = visibleFeatures(map);
+  const nativeFeatures = new Map(map.sourceV2?.features.map(f => [f.id, f]));
   const layerAssignments = new Map(map.sourceV2?.features.map(f => [f.id, f.layerId]));
   const destinationLayer = map.sourceV2?.layers.find(l => l.visible && !l.locked)?.id;
   const allPolygons = artwork.filter(
@@ -697,6 +698,7 @@ export function MapViewport({
           <rect
             width="100%"
             height="100%"
+            data-map-background={appearance === "studio" ? "neutral" : "world"}
             fill={appearance === "studio" ? "#edf1f5" : isGeographicMap ? "#68aaa7" : "#8DB7B2"}
           />
           {isGeographicMap ? (
@@ -731,14 +733,10 @@ export function MapViewport({
                 pointerEvents="none"
               />
             ) : null}
-            <rect
-              x={0}
-              y={0}
-              width={map.width}
-              height={map.height}
-              fill="url(#map-grid)"
-              opacity={isGeographicMap ? 0.26 : 1}
-            />
+            {appearance !== 'studio' && <rect
+              x={0} y={0} width={map.width} height={map.height}
+              fill="url(#map-grid)" opacity={isGeographicMap ? 0.26 : 1}
+            />}
 
             {(map.sourceV2?.layers ?? [{id:'legacy'}]).map(layer => {
               const belongs = (id:string) => !map.sourceV2 || (layerAssignments.get(id) ?? destinationLayer) === layer.id;
@@ -749,6 +747,8 @@ export function MapViewport({
               <MapFeature
                 key={feature.id}
                 feature={feature}
+                nativeFeature={nativeFeatures.get(feature.id)}
+                interactive={mode === "select"}
                 selected={selectedFeatureId === feature.id}
                 invalid={invalidFeatureIds?.has(feature.id)}
                 onSelect={(featureId) => {
@@ -762,8 +762,8 @@ export function MapViewport({
               />
             ))}
             {polygonFeatures.map((feature) =>
-              (feature.geography?.role === "continent" ||
-                feature.geography?.role === "island") ? (
+              (appearance !== 'studio' && (feature.geography?.role === "continent" ||
+                feature.geography?.role === "island")) ? (
                 <TerrainRelief
                   key={`${feature.id}-terrain`}
                   feature={feature}
@@ -773,8 +773,8 @@ export function MapViewport({
               ) : null,
             )}
             {polygonFeatures.map((feature) =>
-              feature.geography?.role === "continent" ||
-              feature.geography?.role === "island" ? (
+              appearance !== 'studio' && (feature.geography?.role === "continent" ||
+              feature.geography?.role === "island") ? (
                 <CoastlineOutline
                   key={`${feature.id}-coastline`}
                   feature={feature}
@@ -787,6 +787,8 @@ export function MapViewport({
               <MapFeature
                 key={feature.id}
                 feature={feature}
+                nativeFeature={nativeFeatures.get(feature.id)}
+                interactive={mode === "select"}
                 selected={selectedFeatureId === feature.id}
                 invalid={invalidFeatureIds?.has(feature.id)}
                 onSelect={(featureId) => {
