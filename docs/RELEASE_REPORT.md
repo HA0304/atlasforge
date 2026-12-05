@@ -1,8 +1,8 @@
 # Production beta release evidence — December 5, 2026
 
-## Decision: NO-GO pending live release gates
+## Decision: deployed limited beta; NO-GO for unrestricted production readiness
 
-Local functionality and the hosted preview are verified. Production release checks remain pending; this report is updated as gates complete. Assigned domain: `https://atlasforge-lac.vercel.app`; assignment alone is not release evidence.
+**Live application: https://atlasforge-lac.vercel.app.** Production deployment `dpl_siqD6WTrChBE7MtPpUshtrcKR5cN` is READY, built from verified commit `4ad01e8aa8e588ec10eefa55b4e87ff6afcedfe6` in `syd1`. Later feature-branch commits contain additional verification/evidence. Non-AI deployment was explicitly authorized independently of the provider key. Public HTTP and browser checks pass; missing live AI, recovery and independently authenticated production evidence prevent a blanket production-ready claim.
 
 ## Implemented
 
@@ -21,14 +21,18 @@ Existing private Supabase persistence and immutable revisions remain intact. The
 - GitHub Actions [release workflow for `9dd5e4c`](https://github.com/HA0304/atlasforge/actions/runs/47516704576) passed, including the default production build, browser checks, tests and security checks. This resolves the hosted/default-bundler uncertainty for that commit; subsequent changes require their own checks.
 - Preview `https://atlasforge-r8qfgnxs0-hassan-amir1.vercel.app` (`9dd5e4c`) is READY. Protected live HTTP smoke and real Chromium workflows pass; genuine captures are in `screenshots/preview/`, measurements in `browser-preview.json/.csv`. User response to the requested OAuth/save/history/export check: **“seems fine”**. This is a manual report, not an independently recorded authenticated test.
 - GitHub OAuth initialization uses real SDK PKCE with exact trusted callback URLs. Server-only cookies now explicitly use HttpOnly, SameSite=Lax and Secure over HTTPS; two targeted regressions exercise production and preview origins.
+- Final auth preview (`352dbb9`) passed real JSON/GeoJSON/SVG/PNG byte/dimension checks and browser workflows; raw `auth-preview-smoke.json` and `browser-auth-preview.json/.csv` distinguish it from earlier evidence.
+- **Production:** both editor routes return 200, health reports cloud configured/AI unavailable, anonymous maps return 401, foreign-origin auth returns 403, own-origin GitHub PKCE returns 200 with protected cookies, malformed query commands return 400. Real Chromium passed editing/undo, Worker generation, local recovery, modes/themes, panels and actual exports. Raw `production-smoke.json`, `browser-production.json/.csv`; genuine images in `screenshots/production/`. These checks use fresh guest browser contexts, not a production OAuth user.
+- Supabase backup metadata inspection returned **zero listed backups and PITR disabled** (`backup-status.json`). No backup contents were read and no restore was attempted. Recovery is a concrete open gate, not merely missing documentation.
+- Latest-commit GitHub Actions reinspection was blocked by public API rate limiting (HTTP 403, remaining 0); the earlier linked success is verified. Local final tests/build/lint and final hosted build/browser results are recorded separately.
 - Vercel unexpectedly made its first feature-branch Git deployment (`0026177`) production despite configured production branch `main`. It reached READY before cancellation; later release commits deployed as previews. The initial production assignment is not a verified release. No main push, merge or destructive rollback occurred.
 - Benchmark measurements and limitations: [`BENCHMARKS.md`](BENCHMARKS.md). Deterministic query oracles **6/6**; live AI unmeasured. No speedup claim.
 
 ## Remaining gates and limitations
 
-1. Final auth-hardening preview verification, then production deploy and live smoke. Automated command: `npm run smoke:production -- --url https://atlasforge-lac.vercel.app --require-cloud`.
+1. Establish an encrypted database **and Storage** backup schedule, recovery owner/retention and a successful isolated restore drill. Current backup metadata lists zero backups/PITR disabled; do not rely on revision history as disaster recovery.
 2. Independently recorded authenticated HTTP save/reload/commit/diff/restore/export remains unverified beyond the user's manual preview report. SQL claims tests do not substitute. Verify private terrain bytes through actual Storage transport and two independently authenticated clients. Cross-connection concurrency and backup restore remain unverified.
-3. `MAP_SPEC_PROVIDER_KEY` absent from Vercel. URL/model are configured for Gemini 2.5 Flash-Lite. Keep native allowance disabled until key, model and approved prices match. No live AI readiness claim.
+3. `MAP_SPEC_PROVIDER_KEY` absent from Vercel. URL/model and disabled private allowance model/prices are configured for Gemini 2.5 Flash-Lite. Supply the key through Vercel's secure environment settings, review billing, enable the native allowance and redeploy; then run the live corpus and authenticated AI security checks. No live AI readiness claim.
 4. Preview and production currently share the user-selected hosted Supabase project. Do not run destructive tests or fixtures against retained data. Separate preview isolation, retention/account deletion policy, recovery owner and backup entitlement need operator decisions.
 5. Polygon-only 2D CRS84 interchange; no implicit fictional georeferencing, Multi* editing, geodesic analysis, collaboration or merge. Bbox queries mean envelope overlap, not exact intersection. 2,000-feature interactive cap remains. SVG and main-thread finalization limit large-data responsiveness.
 

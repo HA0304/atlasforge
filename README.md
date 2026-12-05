@@ -5,6 +5,10 @@ sandbox, built with Next.js, TypeScript, Tailwind CSS and native SVG rendering.
 Developer Studio (`/studio`) and World Sandbox (`/sandbox`) share editing,
 history and private cloud persistence. Target beta: December 12, 2026.
 
+Limited beta: **https://atlasforge-lac.vercel.app**. Live editor, export and security
+smoke checks pass. AI remains disabled pending its provider key; backups/PITR and
+an isolated recovery drill remain release gates. See the [release report](docs/RELEASE_REPORT.md).
+
 ## Development
 
 ```bash

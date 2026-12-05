@@ -38,6 +38,8 @@ Recorded Chromium 159/Webpack run: end-to-end generation workflow median **730.9
 
 Hosted preview (`9dd5e4c`): workflow median **892.8 ms**, p95 **930.9 ms**; timer interval median **10.0 ms**, p95 **12.5 ms**, maximum **347.5 ms**. Separate raw `browser-preview.json/.csv` identifies the measured target. Fingerprints describe the runner checkout, not remote source; deployment commit is verified through Vercel metadata. No speedup comparison is valid across different bundlers/environments.
 
+Public production (`4ad01e8`): workflow median **580.3 ms**, p95 **609.6 ms**; timer interval median **10.0 ms**, p95 **12.4 ms**, maximum **216.8 ms**. See `browser-production.json/.csv` with explicit deployed commit. This is another small-sample observation, not an optimization result or valid speedup baseline. Real JSON/GeoJSON/SVG/PNG export bytes and PNG dimensions are checked in the browser suite.
+
 ## AI correctness and cost
 
 `npm run bench:ai` uses ten fixed public questions: six supported deterministic answers and four explicit unsupported/injection errors. The six deterministic AST oracles pass **6/6**. This is **not** measured model accuracy. The current live-provider result is `not_run` because the provider key is unavailable; latency, tokens and cost remain null, never synthetic zeros.

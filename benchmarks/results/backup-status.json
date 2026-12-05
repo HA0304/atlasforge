@@ -1,0 +1,14 @@
+{
+  "backupMetadataStatus": 200,
+  "fields": [
+    "region",
+    "walg_enabled",
+    "pitr_enabled",
+    "backups",
+    "physical_backup_data"
+  ],
+  "backupCount": 0,
+  "pitrEnabled": false,
+  "at": "2026-12-05T16:11:01.021Z",
+  "restoreDrillVerified": false
+}
