@@ -1,0 +1,46 @@
+{
+  "origin": "https://atlasforge-3ho2f71rl-hassan-amir1.vercel.app",
+  "status": "passed",
+  "requireCloud": true,
+  "checks": [
+    {
+      "path": "/studio",
+      "status": 200,
+      "ms": 1245
+    },
+    {
+      "path": "/sandbox",
+      "status": 200,
+      "ms": 814
+    },
+    {
+      "path": "/api/health",
+      "status": 200,
+      "ms": 738
+    },
+    {
+      "path": "/api/maps",
+      "status": 401,
+      "ms": 1315
+    },
+    {
+      "path": "/api/auth",
+      "status": 403,
+      "ms": 476
+    },
+    {
+      "path": "/api/auth",
+      "status": 200,
+      "ms": 338
+    },
+    {
+      "path": "/api/spatial-query",
+      "status": 400,
+      "ms": 320
+    }
+  ],
+  "limitations": [
+    "No OAuth user session supplied; authenticated save/history must be checked separately."
+  ],
+  "deploymentCommit": "352dbb927449be1cc5ca0003c9cddd4a93391a33"
+}

@@ -120,6 +120,26 @@ try {
       assert.ok(await evaluate("!!document.querySelector('tr[aria-selected=true]')"));
       await clickText('Data');
     }
+    // Observe actual blobs; preserve original object URLs, handlers and downloads.
+    await evaluate(`(()=>{const original=URL.createObjectURL.bind(URL);URL.createObjectURL=blob=>{window.__afDownload=(async()=>{if(blob.type==='image/png'){const image=await createImageBitmap(blob);const result={type:blob.type,width:image.width,height:image.height};image.close();return result;}return {type:blob.type,text:await blob.text()};})();return original(blob);};})()`);
+    await clickText('Export JSON');
+    const portable=JSON.parse((await evaluate('window.__afDownload')).text);
+    assert.equal(portable.version,2,'Native download is not v2');
+    assert.equal(portable.features.length,workspace==='studio'?24:6,'Native export lost features');
+    assert.equal(new Set(portable.features.map(f=>f.id)).size,portable.features.length,'Export changed stable identities');
+    if(workspace==='studio'){
+      await clickText('Export GeoJSON');
+      const collection=JSON.parse((await evaluate('window.__afDownload')).text);
+      assert.equal(collection.type,'FeatureCollection');assert.equal(collection.features.length,24);
+      assert.ok(collection.features.every(f=>f.geometry.type==='Polygon'&&f.properties.category),'GeoJSON lost geometry or properties');
+    }
+    await clickText('Download SVG');
+    const svg=(await evaluate('window.__afDownload')).text;
+    assert.ok(svg.includes('<svg')&&svg.includes('viewBox='),'SVG download is malformed');
+    assert.ok(!svg.includes('data-vertex-handle'),'SVG leaked editing overlays');
+    await clickText('Download PNG');
+    await waitFor("document.querySelector('[role=status]').textContent.includes('PNG downloaded')",'PNG export did not finish');
+    assert.deepEqual(await evaluate('window.__afDownload'),{type:'image/png',width:portable.width,height:portable.height},'PNG dimensions differ from document bounds');
     const position=await evaluate("(()=>{const r=document.querySelector('[data-map-feature-shape]').getBoundingClientRect();return {x:r.x+Math.min(15,r.width/2),y:r.y+Math.min(15,r.height/2)}})()");
     const beforePan=await camera();
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
@@ -153,7 +173,7 @@ try {
         await clickText('Undo');assert.deepEqual(await geometry(),original,'Generation was not one undo action');
       }
     }
-    console.log(`PASS ${workspace}: persistent modes/themes, screenshots, tray, panel expansion, navigation and editing/undo`);
+    console.log(`PASS ${workspace}: persistent modes/themes, real JSON/SVG/PNG exports, tray, panels, navigation and editing/undo`);
   }
   // Invalid import must expose details and preserve geometry; use a real file input.
   await navigate('studio');const preserved=await geometry();
