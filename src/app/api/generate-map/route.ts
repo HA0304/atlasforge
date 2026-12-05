@@ -1,3 +1,5 @@
+import {measuredHandler,type Usage} from '../../../lib/observability/events';
+import {pricedUsage} from '../../../lib/ai/usage';
 import { authorizeAI } from "../../../lib/ai/access";
 import { CloudError } from "../../../lib/cloud/server";
 import {
@@ -45,7 +47,7 @@ async function readRequestBody(request: Request): Promise<string> {
   return new TextDecoder().decode(bytes);
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handle(request: Request): Promise<Response> {
   let body: unknown;
   try {
     body = JSON.parse(await readRequestBody(request));
@@ -81,7 +83,9 @@ export async function POST(request: Request): Promise<Response> {
       { status: 400 },
     );
   }
+  let usage:Usage|undefined;
   const provider = createMapSpecProvider({
+    onUsage:value=>{usage=value;},
     url: process.env.MAP_SPEC_PROVIDER_URL,
     apiKey: process.env.MAP_SPEC_PROVIDER_KEY,
     model: process.env.MAP_SPEC_PROVIDER_MODEL,
@@ -97,9 +101,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    await authorizeAI(request);
+    const permit=await authorizeAI(request);
     const spec = await requestValidatedMapSpec(provider, prompt);
-    return Response.json({ spec });
+    const measured=pricedUsage(usage,permit);
+    return Response.json({ spec,...(measured?{usage:measured}:{}) },{headers:permit?.headers??{'cache-control':'private, no-store'}});
   } catch (error) {
     if (error instanceof CloudError) return Response.json({ error: error.message, code: error.code }, { status: error.status });
     return Response.json(
@@ -114,3 +119,5 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 }
+
+export const POST=measuredHandler('generate-map',handle);

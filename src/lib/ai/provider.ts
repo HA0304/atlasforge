@@ -1,3 +1,4 @@
+import {workflowEvent,type Usage} from '../observability/events';
 import type { PromptToMapSpecProvider } from "./mapSpec";
 
 const MAX_PROVIDER_RESPONSE_BYTES = 32_768;
@@ -73,6 +74,8 @@ export interface ProviderEnvironment {
   apiKey?: string;
   model?: string;
   systemPrompt?: string;
+  maxOutputTokens?:number;
+  onUsage?:(usage:Usage)=>void;
 }
 
 export function createMapSpecProvider(
@@ -82,11 +85,15 @@ export function createMapSpecProvider(
   if (!environment.url || !environment.apiKey) {
     return null;
   }
-  const url = environment.url;
+  let parsedUrl:URL;try{parsedUrl=new URL(environment.url);}catch{return null;}
+  if(parsedUrl.username||parsedUrl.password||(parsedUrl.protocol!=='https:'&&!(parsedUrl.protocol==='http:'&&['localhost','127.0.0.1'].includes(parsedUrl.hostname))))return null;
+  if(/\/openai\/?$/.test(parsedUrl.pathname))parsedUrl.pathname=parsedUrl.pathname.replace(/\/$/,'')+'/chat/completions';
+  const url = /\/openai\/?$/.test(new URL(environment.url).pathname)?parsedUrl.toString():environment.url;
   const apiKey = environment.apiKey;
 
   return {
     async generateSpec(prompt: string): Promise<unknown> {
+      const started=performance.now();let status=502;let usage:Usage|undefined;
       const controller = new AbortController();
       const timeout = setTimeout(
         () => controller.abort(),
@@ -113,7 +120,7 @@ export function createMapSpecProvider(
               { role: "user", content: prompt },
             ],
             response_format: { type: "json_object" },
-            max_tokens: 1_200,
+            max_tokens: environment.maxOutputTokens??1_200,
           }),
           signal: controller.signal,
         });
@@ -129,7 +136,13 @@ export function createMapSpecProvider(
         let parsed: unknown;
         try {
           parsed = JSON.parse(text);
-          return extractProviderSpec(parsed);
+          if(parsed&&typeof parsed==='object'&&'usage' in parsed){
+            const raw=(parsed as {usage?:{prompt_tokens?:unknown;completion_tokens?:unknown}}).usage;
+            if(raw&&Number.isSafeInteger(raw.prompt_tokens)&&Number.isSafeInteger(raw.completion_tokens)&&Number(raw.prompt_tokens)>=0&&Number(raw.prompt_tokens)<=8192&&Number(raw.completion_tokens)>=0&&Number(raw.completion_tokens)<=(environment.maxOutputTokens??1200)){
+              usage={inputTokens:Number(raw.prompt_tokens),outputTokens:Number(raw.completion_tokens)};environment.onUsage?.(usage);
+            }
+          }
+          const result=extractProviderSpec(parsed);status=200;return result;
         } catch (error) {
           throw new Error(
             error instanceof Error && error.message.includes("size limit")
@@ -138,7 +151,7 @@ export function createMapSpecProvider(
           );
         }
       } finally {
-        clearTimeout(timeout);
+        clearTimeout(timeout);workflowEvent({workflow:'provider',status,durationMs:performance.now()-started,...usage});
       }
     },
   };

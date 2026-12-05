@@ -1,13 +1,21 @@
-import { cloudContext, requireMutation, CloudError, boundedBody } from '../cloud/server';
+import { dbError, cloudContext, requireMutation, CloudError, boundedBody } from '../cloud/server';
 
 // A shared gateway must atomically reserve an account/global allowance before
 // returning allowed:true. Fail closed; a serverless-process counter is unsafe.
-export async function authorizeAI(request: Request): Promise<void> {
+export interface BudgetPermit {requestId:string;maxOutputTokens:number;reservedMicro:number;inputPriceMicroPerMillion:number;outputPriceMicroPerMillion:number;headers:Headers}
+export async function authorizeAI(request: Request): Promise<BudgetPermit|void> {
   const context = await cloudContext(request);
   requireMutation(request, context);
   const endpoint = process.env.MAP_SPEC_BUDGET_URL;
   const token = process.env.MAP_SPEC_BUDGET_TOKEN;
-  if (!endpoint || !token || new URL(endpoint).protocol !== 'https:') {
+  if(!endpoint){
+    if(!context.client?.rpc)throw new CloudError(503,'AI_BUDGET_UNAVAILABLE','Database AI budget is not available.');
+    const {data,error}=await context.client.rpc('reserve_ai_request',{request_id:crypto.randomUUID(),operation:new URL(request.url).pathname.endsWith('spatial-query')?'query':'generate'});
+    dbError(error);
+    if(!data||data.model!==process.env.MAP_SPEC_PROVIDER_MODEL)throw new CloudError(503,'AI_MODEL_MISMATCH','Configured model and approved budget pricing do not match.');
+    return {...data,headers:context.headers} as BudgetPermit;
+  }
+  if (!token || new URL(endpoint).protocol !== 'https:') {
     throw new CloudError(503, 'AI_BUDGET_UNAVAILABLE', 'Shared AI budget control is not configured.');
   }
   const response = await fetch(endpoint, {

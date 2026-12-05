@@ -6,7 +6,7 @@ export class CloudError extends Error {
  constructor(readonly status:number,readonly code:string,message:string,readonly details:Record<string,unknown>={}){super(message);}
 }
 export function configuration(){
- const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY,secret=process.env.ASSET_VERIFICATION_SECRET,origin=process.env.APP_ORIGIN;
+ const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY,secret=process.env.ASSET_VERIFICATION_SECRET,origin=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_URL?'https://'+process.env.VERCEL_URL:process.env.APP_ORIGIN;
  if(!url||!key||!secret||secret.length<32||!origin)throw new CloudError(503,'CLOUD_UNAVAILABLE','Cloud storage is not configured. Local editing and JSON export remain available.');
  const parsed=new URL(origin);
  if(parsed.protocol!=='https:'&&parsed.hostname!=='localhost'&&parsed.hostname!=='127.0.0.1')throw new CloudError(503,'CLOUD_UNAVAILABLE','APP_ORIGIN must use HTTPS.');
@@ -58,7 +58,7 @@ export function dbError(error:{message:string;details?:string;code?:string}|null
  if(!error)return;
  const code=error.message;
  let details:Record<string,unknown>={};try{details=JSON.parse(error.details??'{}');}catch{/* no provider detail leakage */}
- const status=code==='NOT_FOUND'?404:code.includes('CONFLICT')?409:code==='UNAUTHENTICATED'?401:code==='VERIFIER_UNAVAILABLE'?503:422;
+ const status=code==='NOT_FOUND'?404:code.includes('CONFLICT')?409:code==='UNAUTHENTICATED'?401:['VERIFIER_UNAVAILABLE','AI_DISABLED','AI_MODEL_MISMATCH'].includes(code)?503:['AI_RATE_LIMIT','AI_BUDGET_LIMIT'].includes(code)?429:422;
  throw new CloudError(status,code,/^[A-Z_]+$/.test(code)?code.replaceAll('_',' '):'Database rejected the request.',
   { ...(typeof details.currentVersion==='string'?{currentVersion:details.currentVersion}:{}),...(typeof details.currentHeadRevisionId==='string'||details.currentHeadRevisionId===null?{currentHeadRevisionId:details.currentHeadRevisionId}:{}) });
 }
