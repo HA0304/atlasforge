@@ -2,28 +2,52 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { CloudMaps } from "@/components/CloudMaps";
+import { editorView, mergeEditorView, migrateV1, preflightDocumentLimits, validateV2, verifyInlineTerrain, type MapDocumentV2 } from "@/lib/map/v2";
+import { TERRAIN_ALGORITHM_VERSION } from "@/lib/generation/heightfield";
+import { featureIsEditable } from "@/lib/map/layers";
 import { MapViewport } from "@/components/MapViewport";
 import {
-  MapDocumentError,
   parseMapDocument,
   serializeMapDocument,
 } from "@/lib/map/serialization";
 import { moveFeatureInDocument } from "@/lib/map/features";
-import { isValidPolygon, updatePolygonVertex } from "@/lib/geometry/polygons";
+import {
+  isValidPolygon,
+  updatePolygonRingVertex,
+} from "@/lib/geometry/polygons";
+import {
+  validateSpatialGeometry,
+  type SpatialDiagnostic,
+} from "@/lib/geometry/spatialQa";
 import {
   createHistory,
-  pushHistory,
   redoHistory,
   undoHistory,
   type HistoryState,
 } from "@/lib/editor/history";
 import {
   loadMapFromStorage,
-  saveMapToStorage,
   type KeyValueStorage,
 } from "@/lib/persistence/mapStorage";
-import { generateGeography } from "@/lib/generation/generateMap";
-import { VALID_PROMPT_TO_MAP_EXAMPLES } from "@/lib/ai/mapSpec";
+import { commitDocument, isPointInDocument } from "@/lib/editor/transactions";
+import type { GenerationProgress } from "@/lib/generation/generateMap";
+import type { WorkerResponse } from "@/lib/generation/generation.worker";
+import { serializeMapToSvg } from "@/lib/export/mapSvg";
+import {
+  PROMPT_TO_MAP_SPEC_VERSION,
+  PromptToMapSpecError,
+  validatePromptToMapSpec,
+} from "@/lib/ai/mapSpec";
+import type { PromptToMapSpec } from "@/lib/ai/mapSpec";
+import {
+  GEOGRAPHY_PRESETS,
+  TERRAIN_RESOLUTIONS,
+  isGeographyPreset,
+  isTerrainResolution,
+  type GeographyPreset,
+  type TerrainResolution,
+} from "@/lib/map/types";
 import type {
   LabelFeature,
   MapDocument,
@@ -31,6 +55,12 @@ import type {
   Point,
   PolygonFeature,
 } from "@/lib/map/types";
+
+const browserStorage: KeyValueStorage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  removeItem: (key) => window.localStorage.removeItem(key),
+};
 
 type EditorTool = "select" | "pan" | "draw" | "text";
 
@@ -49,16 +79,64 @@ function featureById(
   return map.features.find((feature) => feature.id === featureId);
 }
 
+function constrainFeatureDelta(
+  feature: MapFeature,
+  delta: Point,
+  map: MapDocument,
+): Point {
+  const points =
+    feature.kind === "polygon"
+      ? [feature.points, ...(feature.holes ?? [])].flat()
+      : [feature.position];
+  const minX = Math.min(...points.map((point) => point.x));
+  const minY = Math.min(...points.map((point) => point.y));
+  const maxX = Math.max(...points.map((point) => point.x));
+  const maxY = Math.max(...points.map((point) => point.y));
+  return {
+    x: Math.max(-minX, Math.min(delta.x, map.width - maxX)),
+    y: Math.max(-minY, Math.min(delta.y, map.height - maxY)),
+  };
+}
+
 export function MapEditor({ initialMap }: MapEditorProps) {
-  const [map, setMap] = useState<MapDocument>(initialMap);
+  const [map, renderMap] = useState<MapDocument>(initialMap);
+  const mapRef = useRef(initialMap);
+  // Run event updates once, outside React's replayable state updater functions.
+  function setMap(value: MapDocument | ((current: MapDocument) => MapDocument)) {
+    const next = typeof value === "function" ? value(mapRef.current) : value;
+    mapRef.current = next;
+    renderMap(next);
+  }
   const [tool, setTool] = useState<EditorTool>("select");
   const [drawingPoints, setDrawingPoints] = useState<Point[]>([]);
   const [selectedFeatureId, setSelectedFeatureId] = useState<string | null>(
     null,
   );
   const [labelText, setLabelText] = useState("");
+  const [isGenerationOpen, setIsGenerationOpen] = useState(false);
+  const [generationPrompt, setGenerationPrompt] = useState("");
+  const [generationPreset, setGenerationPreset] =
+    useState<GeographyPreset>("continents");
+  const [generationResolution, setGenerationResolution] =
+    useState<TerrainResolution>(256);
+  const [generationSeed, setGenerationSeed] = useState("18452");
+  const [generationContinents, setGenerationContinents] = useState("3");
+  const [generationRegions, setGenerationRegions] = useState("8");
+  const [generationCoverage, setGenerationCoverage] = useState("0.35");
+  const [generationComplexity, setGenerationComplexity] = useState("3");
+  const [generationArchipelagoDensity, setGenerationArchipelagoDensity] =
+    useState("0.3");
+  const [generationRegionNames, setGenerationRegionNames] = useState("");
+  const [generationSettlements, setGenerationSettlements] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isPromptRequesting, setIsPromptRequesting] = useState(false);
+  const [generationProgress, setGenerationProgress] =
+    useState<GenerationProgress | null>(null);
   const [mapNameDraft, setMapNameDraft] = useState(map.name);
   const [message, setMessage] = useState<string | null>(null);
+  const [spatialDiagnostics, setSpatialDiagnostics] = useState<
+    SpatialDiagnostic[]
+  >([]);
   const [isContextOpen, setIsContextOpen] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const contextPanelRef = useRef<HTMLDivElement>(null);
@@ -66,9 +144,33 @@ export function MapEditor({ initialMap }: MapEditorProps) {
   const featureDragStartRef = useRef<MapDocument | null>(null);
   const vertexDragStartRef = useRef<MapDocument | null>(null);
   const restoredStorageRef = useRef(false);
+  const generationWorkerRef = useRef<Worker | null>(null);
+  const generationRequestIdRef = useRef(0);
+  const privateOwnerRef = useRef<string|null>(null);
+  const storageKey = () => privateOwnerRef.current ? `atlasforge-private-${privateOwnerRef.current}` : "atlasforge-map-document";
+  async function portableDocument(snapshot = mapRef.current) {
+    return mergeEditorView(snapshot, snapshot.sourceV2 ?? null);
+  }
+  function applyCloudDocument(doc:MapDocumentV2, mode:'open'|'restore', owner?:string|null, clearCache=false) {
+    if(clearCache && privateOwnerRef.current) {
+      try { browserStorage.removeItem(storageKey()); } catch { /* The account key remains private, never loaded as guest data. */ }
+    }
+    privateOwnerRef.current=owner??null;
+    const view=editorView(doc);
+    if(mode==='restore') commitMap(view,"Restored working copy.");
+    else { setMap(view); historyRef.current=createHistory(view); }
+    setMapNameDraft(doc.name);setSelectedFeatureId(null);setDrawingPoints([]);
+  }
+
+  useEffect(
+    () => () => {
+      generationWorkerRef.current?.terminate();
+    },
+    [],
+  );
 
   useEffect(() => {
-    const storage: KeyValueStorage = window.localStorage;
+    const storage = browserStorage;
     const result = loadMapFromStorage(storage);
 
     if (result.status === "empty") {
@@ -77,12 +179,18 @@ export function MapEditor({ initialMap }: MapEditorProps) {
     }
 
     if (result.status === "restored") {
-      window.requestAnimationFrame(() => {
-        setMap(result.map);
-        setMapNameDraft(result.map.name);
-        historyRef.current = createHistory(result.map);
-        restoredStorageRef.current = true;
-      });
+      void (async () => {
+        if(result.map.sourceV2)await verifyInlineTerrain(result.map.sourceV2);
+        else {
+          const original=storage.getItem("atlasforge-map-document");
+          if(original && !storage.getItem("atlasforge-map-document:v1-backup"))storage.setItem("atlasforge-map-document:v1-backup",original);
+        }
+        const document=await portableDocument(result.map);
+        const restored=editorView(document);
+        setMap(restored);setMapNameDraft(restored.name);
+        historyRef.current=createHistory(restored);
+        restoredStorageRef.current=true;
+      })().catch(()=>setMessage("Saved map recovery failed. Original storage was preserved; export your current map before retrying."));
       return;
     }
 
@@ -102,7 +210,7 @@ export function MapEditor({ initialMap }: MapEditorProps) {
       queueMicrotask(() =>
         setMessage("Saved map storage is unavailable. Export JSON to preserve changes."),
       );
-      restoredStorageRef.current = true;
+      restoredStorageRef.current = false;
     }
   }, []);
 
@@ -110,12 +218,24 @@ export function MapEditor({ initialMap }: MapEditorProps) {
     if (!restoredStorageRef.current) {
       return;
     }
-    const result = saveMapToStorage(window.localStorage, map);
-    if (result.status === "unavailable") {
-      queueMicrotask(() =>
-        setMessage("Autosave failed. Export JSON to preserve your map."),
-      );
-    }
+    let cancelled=false;
+    const key=storageKey();
+    void portableDocument(map).then(async document => {
+      await verifyInlineTerrain(document);
+      if(cancelled || key!==storageKey())return;
+      browserStorage.setItem(key,JSON.stringify(document));
+    }).catch(() => {
+      if(!cancelled)setMessage("Autosave failed. Export JSON to preserve your map.");
+    });
+    return () => {cancelled=true;};
+  }, [map]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setSpatialDiagnostics(validateSpatialGeometry(map)),
+      0,
+    );
+    return () => window.clearTimeout(timer);
   }, [map]);
 
   useEffect(() => {
@@ -188,33 +308,20 @@ export function MapEditor({ initialMap }: MapEditorProps) {
   }, [isContextOpen]);
 
   function commitMap(nextMap: MapDocument, status?: string) {
-    setMap((current) => {
-      historyRef.current = pushHistory(
-        historyRef.current ?? createHistory(current),
-        nextMap,
-      );
-      return nextMap;
-    });
-    if (status) {
-      setMessage(status);
+    try {
+      const history = commitDocument(mapRef.current, nextMap,
+        historyRef.current ?? createHistory(mapRef.current));
+      historyRef.current = history;
+      setMap(history.present);
+      setMapNameDraft(history.present.name);
+      if (status) setMessage(status);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Edit rejected.");
     }
   }
 
-  function updateMap(
-    updater: (current: MapDocument) => MapDocument,
-    status?: string,
-  ) {
-    setMap((current) => {
-      const next = updater(current);
-      historyRef.current = pushHistory(
-        historyRef.current ?? createHistory(current),
-        next,
-      );
-      return next;
-    });
-    if (status) {
-      setMessage(status);
-    }
+  function updateMap(updater: (current: MapDocument) => MapDocument, status?: string) {
+    commitMap(updater(mapRef.current), status);
   }
 
   function undo() {
@@ -314,7 +421,7 @@ export function MapEditor({ initialMap }: MapEditorProps) {
   }
 
   function deleteSelected() {
-    if (!selectedFeatureId) {
+    if (!selectedFeatureId || !featureIsEditable(mapRef.current, selectedFeatureId)) {
       return;
     }
 
@@ -335,7 +442,7 @@ export function MapEditor({ initialMap }: MapEditorProps) {
     updater: (feature: MapFeature) => MapFeature,
     status?: string,
   ) {
-    if (!selectedFeatureId) {
+    if (!selectedFeatureId || !featureIsEditable(mapRef.current, selectedFeatureId)) {
       return;
     }
 
@@ -351,6 +458,10 @@ export function MapEditor({ initialMap }: MapEditorProps) {
   }
 
   function handleCanvasClick(point: Point) {
+    if (!isPointInDocument(point, mapRef.current)) {
+      setMessage("Choose a point inside the map.");
+      return;
+    }
     if (tool === "draw") {
       setDrawingPoints((points) => [...points, point]);
     } else if (tool === "text") {
@@ -362,10 +473,25 @@ export function MapEditor({ initialMap }: MapEditorProps) {
   }
 
   function handleFeatureMove(featureId: string, delta: Point) {
-    setMap((current) => ({
-      ...current,
-      features: moveFeatureInDocument(current.features, featureId, delta),
-    }));
+    if (!featureIsEditable(mapRef.current, featureId)) return;
+    setMap((current) => {
+      const feature = current.features.find((item) => item.id === featureId);
+      if (!feature) {
+        return current;
+      }
+      const constrainedDelta = constrainFeatureDelta(feature, delta, current);
+      if (constrainedDelta.x === 0 && constrainedDelta.y === 0) {
+        return current;
+      }
+      return {
+        ...current,
+        features: moveFeatureInDocument(
+          current.features,
+          featureId,
+          constrainedDelta,
+        ),
+      };
+    });
   }
 
   function handleFeatureDragStart() {
@@ -384,10 +510,8 @@ export function MapEditor({ initialMap }: MapEditorProps) {
       if (serializeMapDocument(start) === serializeMapDocument(current)) {
         return current;
       }
-      historyRef.current = pushHistory(
-        historyRef.current ?? createHistory(start),
-        current,
-      );
+      historyRef.current = commitDocument(start, current,
+        historyRef.current ?? createHistory(start));
       return current;
     });
     setMessage("Object moved.");
@@ -401,15 +525,39 @@ export function MapEditor({ initialMap }: MapEditorProps) {
     featureId: string,
     vertexIndex: number,
     point: Point,
+    ringIndex: number,
   ) {
+    if (!featureIsEditable(mapRef.current, featureId)) return;
+    if (
+      point.x < 0 ||
+      point.x > map.width ||
+      point.y < 0 ||
+      point.y > map.height
+    ) {
+      return;
+    }
     setMap((current) => ({
       ...current,
       features: current.features.map((feature) => {
         if (feature.id !== featureId || feature.kind !== "polygon") {
           return feature;
         }
-        const points = updatePolygonVertex(feature.points, vertexIndex, point);
-        return points ? { ...feature, points } : feature;
+        const updated = updatePolygonRingVertex(
+          feature.points,
+          feature.holes ?? [],
+          ringIndex,
+          vertexIndex,
+          point,
+        );
+        return updated
+          ? {
+              ...feature,
+              points: updated.points,
+              ...(feature.holes || updated.holes.length > 0
+                ? { holes: updated.holes }
+                : {}),
+            }
+          : feature;
       }),
     }));
   }
@@ -425,10 +573,8 @@ export function MapEditor({ initialMap }: MapEditorProps) {
       if (serializeMapDocument(start) === serializeMapDocument(current)) {
         return current;
       }
-      historyRef.current = pushHistory(
-        historyRef.current ?? createHistory(start),
-        current,
-      );
+      historyRef.current = commitDocument(start, current,
+        historyRef.current ?? createHistory(start));
       return current;
     });
     setMessage("Vertex moved.");
@@ -445,34 +591,258 @@ export function MapEditor({ initialMap }: MapEditorProps) {
     setMessage("Edit cancelled.");
   }
 
-  function saveMap() {
-    const result = saveMapToStorage(window.localStorage, map);
-    if (result.status === "saved") {
-      setMessage("Map saved locally.");
-    } else {
-      setMessage("Save failed. Export JSON to preserve your map.");
+  async function saveMap() {
+    try {
+      if(!restoredStorageRef.current)throw new Error("Resolve storage recovery before overwriting local storage.");
+      const document=await portableDocument();
+      await verifyInlineTerrain(document);
+      browserStorage.setItem(storageKey(),JSON.stringify(document));
+      setMessage("Map saved locally. Use Cloud maps for a private cloud save.");
+    } catch { setMessage("Save failed. Export JSON to preserve your map."); }
+  }
+
+  function getFormSpec(): PromptToMapSpec {
+    const regionNames = generationRegionNames
+      .split("\n")
+      .map((name) => name.trim())
+      .filter(Boolean);
+    const settlements = generationSettlements
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [name, rawKind] = line.split("|").map((part) => part.trim());
+        return { name, kind: rawKind || "town" };
+      });
+    return validatePromptToMapSpec({
+      version: PROMPT_TO_MAP_SPEC_VERSION,
+      seed: Number(generationSeed),
+      continentCount: Number(generationContinents),
+      landCoverage: Number(generationCoverage),
+      coastlineComplexity: Number(generationComplexity),
+      archipelagos: Number(generationArchipelagoDensity) > 0,
+      archipelagoDensity: Number(generationArchipelagoDensity),
+      regions: Number(generationRegions),
+      preset: generationPreset,
+      resolution: generationResolution,
+      ...(regionNames.length > 0 ? { regionNames } : {}),
+      settlements,
+    });
+  }
+
+  function generateMap(spec: PromptToMapSpec, source: string) {
+    if(mapRef.current.features.length && !window.confirm("Replace the current map with a generated world? This can be undone."))return;
+    generationWorkerRef.current?.terminate();
+    const requestId = ++generationRequestIdRef.current;
+    const targetDocument=mapRef.current;
+    const worker = new Worker(
+      new URL("../lib/generation/generation.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    generationWorkerRef.current = worker;
+    setIsGenerating(true);
+    setGenerationProgress({
+      progress: 0,
+      stage: "Starting terrain generation",
+    });
+
+    const finish = () => {
+      worker.terminate();
+      if (generationWorkerRef.current === worker) {
+        generationWorkerRef.current = null;
+      }
+      setIsGenerating(false);
+      setGenerationProgress(null);
+    };
+
+    worker.addEventListener("message", (event: MessageEvent<WorkerResponse>) => {
+      const response = event.data;
+      if (response.requestId !== requestId) {
+        return;
+      }
+      if (response.type === "progress") {
+        setGenerationProgress({
+          progress: response.progress,
+          stage: response.stage,
+        });
+      } else if (response.type === "success") {
+        finish();
+        void migrateV1(response.result.map).then(document => {
+          if(requestId!==generationRequestIdRef.current)return;
+          if(mapRef.current!==targetDocument){setMessage("Map changed while generating. Generated replacement was cancelled to preserve edits.");return;}
+          const generated:MapDocumentV2={...document,generation:{algorithmVersion:TERRAIN_ALGORITHM_VERSION,spec:{...spec,preset:spec.preset??"continents",resolution:spec.resolution??generationResolution}}};
+          commitMap(editorView(generated),`Generated ${response.result.ringCount} landmasses ${source}.`);
+        }).catch(error=>setMessage(error instanceof Error?error.message:"Generated document migration failed."));
+        setIsGenerationOpen(false);
+      } else {
+        finish();
+        setMessage(`Geography generation failed: ${response.message}`);
+      }
+    });
+    worker.addEventListener("error", (event) => {
+      finish();
+      setMessage(`Geography worker failed: ${event.message || "unknown error"}`);
+    });
+    worker.postMessage({
+      type: "generate",
+      requestId,
+      spec,
+      width: map.width,
+      height: map.height,
+      resolution: spec.resolution ?? generationResolution,
+    });
+  }
+
+  function cancelGeneration() {
+    generationRequestIdRef.current+=1;
+    const worker = generationWorkerRef.current;
+    if (!worker) {
+      return;
+    }
+    worker.terminate();
+    generationWorkerRef.current = null;
+    setIsGenerating(false);
+    setGenerationProgress(null);
+    setMessage("Geography generation cancelled.");
+  }
+
+  function generateProcedurally() {
+    try {
+      generateMap(getFormSpec(), "procedurally.");
+    } catch (error) {
+      generationWorkerRef.current?.terminate();
+      generationWorkerRef.current = null;
+      setIsGenerating(false);
+      setMessage(
+        error instanceof PromptToMapSpecError
+          ? error.message
+          : error instanceof Error
+            ? `Unable to start geography generation: ${error.message}`
+            : "Generation settings are invalid.",
+      );
     }
   }
 
-  function generateMap() {
-    const spec = VALID_PROMPT_TO_MAP_EXAMPLES[
-      (map.features.length + map.name.length) % VALID_PROMPT_TO_MAP_EXAMPLES.length
-    ];
-    const generated = generateGeography(spec, map.width, map.height);
-    commitMap(generated.map, `Generated ${generated.ringCount} landmasses.`);
+  async function generateFromPrompt() {
+    if (generationPrompt.trim().length === 0) {
+      setMessage("Enter a prompt before requesting AI generation.");
+      return;
+    }
+    setIsPromptRequesting(true);
+    try {
+      const session = await fetch('/api/auth').then(response => response.json());
+      if (!session.csrfToken) throw new Error('Sign in before using AI generation.');
+      const response = await fetch("/api/generate-map", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-csrf-token": session.csrfToken },
+        body: JSON.stringify({ prompt: generationPrompt }),
+      });
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const errorMessage =
+          typeof result === "object" &&
+          result !== null &&
+          "error" in result &&
+          typeof result.error === "string"
+            ? result.error
+            : "AI map specification request failed.";
+        throw new Error(errorMessage);
+      }
+      if (
+        typeof result !== "object" ||
+        result === null ||
+        !("spec" in result)
+      ) {
+        throw new Error("AI response did not contain a map specification.");
+      }
+      const spec = validatePromptToMapSpec(result.spec);
+      generateMap(spec, "from a validated prompt.");
+    } catch (error) {
+      setMessage(
+        `AI generation unavailable: ${
+          error instanceof Error ? error.message : "request failed"
+        } Procedural generation remains available.`,
+      );
+    } finally {
+      setIsPromptRequesting(false);
+    }
   }
 
-  function exportMap() {
-    const blob = new Blob([serializeMapDocument(map)], {
-      type: "application/json",
-    });
+  async function exportMap() {
+    try {
+    const document=await portableDocument();
+    await verifyInlineTerrain(document);
+    downloadBlob(
+      new Blob([JSON.stringify(document,null,2)], {
+        type: "application/json",
+      }),
+      "json",
+    );
+    setMessage("Portable v2 map exported.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Map export failed.");}
+  }
+
+  function downloadBlob(blob: Blob, extension: string) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${map.name.replace(/\s+/g, "-").toLowerCase()}.json`;
+    const filename =
+      map.name
+        .normalize("NFKD")
+        .replace(/[^a-zA-Z0-9._-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .toLowerCase() || "atlasforge-map";
+    link.download = `${filename}.${extension}`;
     link.click();
-    URL.revokeObjectURL(url);
-    setMessage("Map exported.");
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
+
+  function exportSvg() {
+    downloadBlob(
+      new Blob([serializeMapToSvg(map)], {
+        type: "image/svg+xml;charset=utf-8",
+      }),
+      "svg",
+    );
+    setMessage("SVG artwork exported.");
+  }
+
+  async function exportPng() {
+    const pixelWidth=Math.max(1,Math.ceil(map.width)),pixelHeight=Math.max(1,Math.ceil(map.height));
+    if(pixelWidth*pixelHeight>16777216){setMessage("PNG exceeds the 16,777,216 pixel export limit. Export JSON or SVG instead.");return;}
+    const url = URL.createObjectURL(
+      new Blob([serializeMapToSvg(map)], {
+        type: "image/svg+xml;charset=utf-8",
+      }),
+    );
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        throw new Error("PNG export canvas is unavailable.");
+      }
+      context.drawImage(image, 0, 0, pixelWidth, pixelHeight);
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((result) => {
+          if (result) {
+            resolve(result);
+          } else {
+            reject(new Error("PNG encoding failed."));
+          }
+        }, "image/png");
+      });
+      downloadBlob(blob, "png");
+      setMessage(`PNG exported at ${pixelWidth}×${pixelHeight}.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "PNG export failed.");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   async function importMap(file: File | undefined) {
@@ -481,16 +851,23 @@ export function MapEditor({ initialMap }: MapEditorProps) {
     }
 
     try {
-      const imported = parseMapDocument(await file.text());
-      setMap(imported);
-      historyRef.current = createHistory(imported);
+      if(file.size>4*1024*1024)throw new Error("Import exceeds the 4 MiB operating limit. Original file was preserved.");
+      const text=await file.text();
+      const raw:unknown=JSON.parse(text);
+      preflightDocumentLimits(raw,true);
+      const document=typeof raw==='object'&&raw!==null&&'version' in raw&&raw.version===2
+        ?validateV2(raw):await migrateV1(parseMapDocument(text));
+      if(document.terrain?.data.kind==='asset')throw new Error("Import a self-contained JSON export with inline terrain.");
+      await verifyInlineTerrain(document);
+      const imported = editorView(document);
+      commitMap(imported);
       setMessage("Map imported.");
       setMapNameDraft(imported.name);
       setSelectedFeatureId(null);
       setIsContextOpen(false);
     } catch (error) {
       setMessage(
-        error instanceof MapDocumentError
+        error instanceof Error
           ? error.message
           : "Unable to import map.",
       );
@@ -507,11 +884,19 @@ export function MapEditor({ initialMap }: MapEditorProps) {
   }
 
   const selectedFeature = featureById(map, selectedFeatureId);
+  const invalidFeatureIds = new Set(
+    spatialDiagnostics.flatMap((diagnostic) =>
+      diagnostic.relatedFeatureId
+        ? [diagnostic.featureId, diagnostic.relatedFeatureId]
+        : [diagnostic.featureId],
+    ),
+  );
   const canUndo = Boolean(historyRef.current?.past.length);
   const canRedo = Boolean(historyRef.current?.future.length);
 
   return (
     <div className="relative h-full overflow-hidden bg-[#F7F5EF] text-[#353F39]">
+      <CloudMaps getDocument={()=>portableDocument()} applyDocument={applyCloudDocument} getEditToken={()=>mapRef.current} />
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center px-3 pt-4 sm:pt-5">
         <div className="pointer-events-auto flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-[#353F39]/10 bg-white/95 p-1.5 shadow-[0_8px_30px_rgba(53,63,57,0.12)] backdrop-blur">
           <div className="flex items-center gap-2 whitespace-nowrap px-2.5">
@@ -554,13 +939,23 @@ export function MapEditor({ initialMap }: MapEditorProps) {
           <ToolbarButton onClick={exportMap} label="Export JSON">
             ↑
           </ToolbarButton>
+          <ToolbarButton onClick={exportSvg} label="Export SVG">
+            S
+          </ToolbarButton>
+          <ToolbarButton onClick={() => void exportPng()} label="Export PNG">
+            P
+          </ToolbarButton>
           <ToolbarButton
             onClick={() => importInputRef.current?.click()}
             label="Import JSON"
           >
             ⇧
           </ToolbarButton>
-          <ToolbarButton onClick={generateMap} label="Generate seeded map">
+          <ToolbarButton
+            active={isGenerationOpen}
+            onClick={() => setIsGenerationOpen((open) => !open)}
+            label="Generate world"
+          >
             G
           </ToolbarButton>
           <input
@@ -576,10 +971,183 @@ export function MapEditor({ initialMap }: MapEditorProps) {
         </div>
       </div>
 
+      {isGenerationOpen ? (
+        <section
+          aria-label="World generation settings"
+          className="absolute left-3 top-20 z-20 max-h-[calc(100vh-7rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-[#353F39]/10 bg-white p-4 shadow-[0_8px_30px_rgba(53,63,57,0.16)]"
+        >
+          <h2 className="text-sm font-bold">Generate a world</h2>
+          <label className="mt-3 block text-xs font-medium">
+            Prompt for AI specification
+            <textarea
+              value={generationPrompt}
+              onChange={(event) => setGenerationPrompt(event.target.value)}
+              maxLength={2_000}
+              rows={3}
+              placeholder="A three-continent world with scattered island chains"
+              className="mt-1 w-full resize-y rounded-xl border border-[#353F39]/15 bg-[#F7F5EF] p-2 text-sm outline-none focus:ring-2 focus:ring-[#8DB7B2]"
+            />
+          </label>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <GenerationField
+              label="Seed"
+              value={generationSeed}
+              onChange={setGenerationSeed}
+              min={0}
+              max={4_294_967_295}
+            />
+            <GenerationField
+              label="Continents"
+              value={generationContinents}
+              onChange={setGenerationContinents}
+              min={1}
+              max={12}
+            />
+            <GenerationField
+              label="Countries / regions"
+              value={generationRegions}
+              onChange={setGenerationRegions}
+              min={1}
+              max={40}
+            />
+            <GenerationField
+              label="Land coverage"
+              value={generationCoverage}
+              onChange={setGenerationCoverage}
+              min={0.1}
+              max={0.9}
+              step={0.01}
+            />
+            <GenerationField
+              label="Coastline complexity"
+              value={generationComplexity}
+              onChange={setGenerationComplexity}
+              min={1}
+              max={5}
+            />
+            <GenerationField
+              label="Archipelago density"
+              value={generationArchipelagoDensity}
+              onChange={setGenerationArchipelagoDensity}
+              min={0}
+              max={1}
+              step={0.05}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <label className="block text-xs font-medium">
+              Geography preset
+              <select
+                value={generationPreset}
+                onChange={(event) => {
+                  if (isGeographyPreset(event.target.value)) {
+                    setGenerationPreset(event.target.value);
+                  }
+                }}
+                className="mt-1 w-full rounded-xl border border-[#353F39]/15 bg-[#F7F5EF] p-2 text-sm"
+              >
+                {GEOGRAPHY_PRESETS.map((preset) => (
+                  <option key={preset} value={preset}>
+                    {preset.replaceAll("-", " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs font-medium">
+              Terrain resolution
+              <select
+                value={generationResolution}
+                onChange={(event) => {
+                  const resolution = Number(event.target.value);
+                  if (isTerrainResolution(resolution)) {
+                    setGenerationResolution(resolution);
+                  }
+                }}
+                className="mt-1 w-full rounded-xl border border-[#353F39]/15 bg-[#F7F5EF] p-2 text-sm"
+              >
+                {TERRAIN_RESOLUTIONS.map((resolution) => (
+                  <option key={resolution} value={resolution}>
+                    {resolution} × {resolution}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="mt-2 text-[11px] text-[#657F61]">
+            256 is a fast preview; 512 is standard; 1024 is high detail. Terrain
+            generation runs off the UI thread.
+          </p>
+          <label className="mt-3 block text-xs font-medium">
+            Region names (one per line, optional)
+            <textarea
+              value={generationRegionNames}
+              onChange={(event) => setGenerationRegionNames(event.target.value)}
+              rows={2}
+              className="mt-1 w-full rounded-xl border border-[#353F39]/15 bg-[#F7F5EF] p-2 text-sm outline-none focus:ring-2 focus:ring-[#8DB7B2]"
+            />
+          </label>
+          <label className="mt-3 block text-xs font-medium">
+            Settlements (name|town, city, or port; one per line)
+            <textarea
+              value={generationSettlements}
+              onChange={(event) => setGenerationSettlements(event.target.value)}
+              rows={2}
+              placeholder={"Northwatch|city\nGreyhaven|port"}
+              className="mt-1 w-full rounded-xl border border-[#353F39]/15 bg-[#F7F5EF] p-2 text-sm outline-none focus:ring-2 focus:ring-[#8DB7B2]"
+            />
+          </label>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              disabled={isGenerating || isPromptRequesting}
+              onClick={() => void generateFromPrompt()}
+              className="rounded-full border border-[#657F61] px-3 py-2 text-xs font-semibold text-[#657F61] hover:bg-[#657F61]/10 disabled:opacity-50"
+            >
+              {isPromptRequesting
+                ? "Requesting…"
+                : isGenerating
+                  ? "Generating…"
+                  : "Generate from prompt"}
+            </button>
+            <button
+              type="button"
+              disabled={isGenerating || isPromptRequesting}
+              onClick={generateProcedurally}
+              className="rounded-full bg-[#657F61] px-3 py-2 text-xs font-semibold text-white hover:bg-[#52684f] disabled:opacity-50"
+            >
+              Generate procedurally
+            </button>
+            {isGenerating ? (
+              <button
+                type="button"
+                onClick={cancelGeneration}
+                className="rounded-full border border-red-700 px-3 py-2 text-xs font-semibold text-red-700"
+              >
+                Cancel
+              </button>
+            ) : null}
+          </div>
+          {generationProgress ? (
+            <div className="mt-3" role="status" aria-live="polite">
+              <div className="flex justify-between text-xs">
+                <span>{generationProgress.stage}</span>
+                <span>{Math.round(generationProgress.progress * 100)}%</span>
+              </div>
+              <progress
+                className="mt-1 w-full"
+                max={1}
+                value={generationProgress.progress}
+              />
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <MapViewport
         map={map}
         mode={tool}
         selectedFeatureId={selectedFeatureId ?? undefined}
+        invalidFeatureIds={invalidFeatureIds}
         drawingPoints={drawingPoints}
         onSelectFeature={(featureId) => {
           setSelectedFeatureId(featureId);
@@ -645,6 +1213,23 @@ export function MapEditor({ initialMap }: MapEditorProps) {
           {message}
         </div>
       ) : null}
+      {spatialDiagnostics.length > 0 ? (
+        <div
+          className="absolute bottom-16 right-4 z-10 max-w-80 rounded-xl border border-[#C9463D]/30 bg-white px-3 py-2 text-xs shadow-lg"
+          role="alert"
+        >
+          <strong className="text-[#A3352E]">
+            Spatial QA: {spatialDiagnostics.length} issue(s)
+          </strong>
+          <ul className="mt-1 list-inside list-disc">
+            {spatialDiagnostics.slice(0, 3).map((diagnostic, index) => (
+              <li key={`${diagnostic.featureId}-${diagnostic.code}-${index}`}>
+                {diagnostic.code}: {diagnostic.featureId}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -678,6 +1263,37 @@ function ToolbarButton({
     >
       {children}
     </button>
+  );
+}
+
+function GenerationField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  min: number;
+  max: number;
+  step?: number;
+}) {
+  return (
+    <label className="block text-xs font-medium">
+      {label}
+      <input
+        type="number"
+        value={value}
+        min={min}
+        max={max}
+        step={step}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 w-full rounded-lg border border-[#353F39]/15 bg-[#F7F5EF] px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[#8DB7B2]"
+      />
+    </label>
   );
 }
 

@@ -27,6 +27,37 @@ describe("feature movement", () => {
     });
   });
 
+  it("translates polygon holes along with their outer ring", () => {
+    const polygon = {
+      kind: "polygon" as const,
+      id: "lake",
+      name: "Lake island",
+      points: [
+        { x: 10, y: 10 },
+        { x: 100, y: 10 },
+        { x: 100, y: 100 },
+        { x: 10, y: 100 },
+      ],
+      holes: [[
+        { x: 30, y: 30 },
+        { x: 30, y: 50 },
+        { x: 50, y: 50 },
+        { x: 50, y: 30 },
+      ]],
+      fill: "#fff",
+      stroke: "#000",
+    };
+
+    expect(moveFeature(polygon, { x: 5, y: -8 })).toMatchObject({
+      holes: [[
+        { x: 35, y: 22 },
+        { x: 35, y: 42 },
+        { x: 55, y: 42 },
+        { x: 55, y: 22 },
+      ]],
+    });
+  });
+
   it("moves a label position", () => {
     const label = {
       kind: "label" as const,

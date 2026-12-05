@@ -4,6 +4,8 @@ import {
   areDistinctPoints,
   hasSelfIntersections,
   isValidPolygon,
+  isValidPolygonTopology,
+  updatePolygonRingVertex,
   updatePolygonVertex,
 } from "./polygons";
 
@@ -45,5 +47,28 @@ describe("polygon geometry", () => {
       { x: 50, y: 100 },
     ]);
     expect(updatePolygonVertex(triangle, 2, { x: 50, y: 0 })).toBeNull();
+  });
+
+  it("validates holes and rejects edits that break ring containment", () => {
+    const outer = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+      { x: 0, y: 100 },
+    ];
+    const hole = [
+      { x: 30, y: 30 },
+      { x: 30, y: 50 },
+      { x: 50, y: 50 },
+      { x: 50, y: 30 },
+    ];
+    expect(isValidPolygonTopology(outer, [hole])).toBe(true);
+    expect(isValidPolygonTopology(outer, [[
+      { x: 90, y: 90 },
+      { x: 110, y: 90 },
+      { x: 100, y: 110 },
+    ]])).toBe(false);
+    expect(updatePolygonRingVertex(outer, [hole], 1, 0, { x: 120, y: 30 }))
+      .toBeNull();
   });
 });

@@ -91,3 +91,16 @@ describe("map localStorage adapter", () => {
     });
   });
 });
+
+it('preserves corrupt original bytes before replacing the active save', () => {
+  const values=new Map([[MAP_STORAGE_KEY,'{broken']]);
+  const storage:KeyValueStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>{values.set(k,v);},removeItem:k=>{values.delete(k);}};
+  expect(loadMapFromStorage(storage).status).toBe('discarded');
+  expect(values.get(`${MAP_STORAGE_KEY}:recovery`)).toBe('{broken');
+});
+it('does not delete an unrecoverable original when backup storage is unavailable', () => {
+  let removed=false;
+  const storage:KeyValueStorage={getItem:()=>'{broken',setItem:()=>{throw new Error('quota');},removeItem:()=>{removed=true;}};
+  expect(loadMapFromStorage(storage)).toEqual({status:'unavailable',error:'write'});
+  expect(removed).toBe(false);
+});

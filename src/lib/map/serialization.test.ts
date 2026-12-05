@@ -176,6 +176,73 @@ describe("validateMapDocument", () => {
     ).toThrow(/duplicate feature id/);
   });
 
+  it("round-trips geographic entity roles and parent links", () => {
+    const document = createSampleDocument();
+    const parent = {
+      ...document.features[0],
+      id: "continent",
+      geography: { entityId: "continent", role: "continent" as const },
+    };
+    const child = {
+      ...document.features[0],
+      id: "country",
+      geography: {
+        entityId: "country",
+        role: "country" as const,
+        parentId: "continent",
+      },
+    };
+    const withHierarchy = { ...document, features: [parent, child] };
+
+    expect(parseMapDocument(serializeMapDocument(withHierarchy))).toEqual(
+      withHierarchy,
+    );
+    expect(() =>
+      validateMapDocument({
+        ...document,
+        features: [{ ...child, geography: { ...child.geography, parentId: "missing" } }],
+      }),
+    ).toThrow(/unknown polygon parent/);
+  });
+
+  it("round-trips holes and rejects holes outside their coastline", () => {
+    const document = createSampleDocument();
+    const outer = {
+      kind: "polygon" as const,
+      id: "lake-continent",
+      name: "Lake continent",
+      points: [
+        { x: 100, y: 100 },
+        { x: 600, y: 100 },
+        { x: 600, y: 600 },
+        { x: 100, y: 600 },
+      ],
+      holes: [[
+        { x: 250, y: 250 },
+        { x: 250, y: 350 },
+        { x: 350, y: 350 },
+        { x: 350, y: 250 },
+      ]],
+      fill: "#b8d4a5",
+      stroke: "#657f61",
+    };
+    const withHole = { ...document, features: [outer] };
+    expect(parseMapDocument(serializeMapDocument(withHole))).toEqual(withHole);
+    expect(() =>
+      validateMapDocument({
+        ...withHole,
+        features: [{
+          ...outer,
+          holes: [[
+            { x: 550, y: 550 },
+            { x: 650, y: 550 },
+            { x: 600, y: 650 },
+          ]],
+        }],
+      }),
+    ).toThrow(/valid polygon rings/);
+  });
+
   it("rejects labels without text or position", () => {
     expect(() =>
       validateMapDocument({

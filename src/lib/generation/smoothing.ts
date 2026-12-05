@@ -1,5 +1,9 @@
 import type { Point } from "../map/types";
-import { hasSelfIntersections, isValidPolygon, polygonSignedArea } from "../geometry/polygons";
+import {
+  isValidPolygon,
+  isValidPolygonTopology,
+  polygonSignedArea,
+} from "../geometry/polygons";
 import type { CoastlineRing } from "./coastlines";
 
 function perpendicularDistance(point: Point, start: Point, end: Point): number {
@@ -68,6 +72,13 @@ export function simplifyRing(points: Point[], epsilon: number): Point[] {
   return simplified.length >= 3 ? simplified : points;
 }
 
+export function simplifyRingIndices(points: Point[], epsilon: number): number[] {
+  const indicesByPoint = new Map(points.map((point, index) => [point, index]));
+  return simplifyRing(points, epsilon)
+    .map((point) => indicesByPoint.get(point))
+    .filter((index): index is number => index !== undefined);
+}
+
 export function chaikinSmooth(points: Point[], iterations = 1): Point[] {
   let result = points;
 
@@ -105,7 +116,6 @@ export function simplifyAndSmoothRing(
   if (
     smoothed.length < 3 ||
     !isValidPolygon(smoothed) ||
-    hasSelfIntersections(smoothed) ||
     smoothed.some(
       (point) =>
         point.x < 0 ||
@@ -117,7 +127,6 @@ export function simplifyAndSmoothRing(
     if (
       simplified.length >= 3 &&
       isValidPolygon(simplified) &&
-      !hasSelfIntersections(simplified) &&
       simplified.every(
         (point) =>
           point.x >= 0 &&
@@ -138,4 +147,28 @@ export function simplifyAndSmoothRing(
     points: smoothed,
     area: Math.abs(polygonSignedArea(smoothed)),
   };
+}
+
+export function smoothPolygonRings(
+  outer: Point[],
+  holes: Point[][],
+  complexity: number,
+  worldWidth: number,
+  worldHeight: number,
+): { points: Point[]; holes: Point[][] } {
+  const epsilon = 6 - complexity;
+  const smoothRing = (points: Point[]) =>
+    simplifyAndSmoothRing(
+      { points, area: Math.abs(polygonSignedArea(points)) },
+      epsilon,
+      worldWidth,
+      worldHeight,
+    )?.points ?? points;
+  const candidate = {
+    points: smoothRing(outer),
+    holes: holes.map(smoothRing),
+  };
+  return isValidPolygonTopology(candidate.points, candidate.holes)
+    ? candidate
+    : { points: outer, holes };
 }
