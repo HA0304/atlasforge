@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "seed": 90210,
+  "continentCount": 5,
+  "landCoverage": 0.28,
+  "coastlineComplexity": 5,
+  "archipelagos": true,
+  "archipelagoDensity": 0.45,
+  "regions": 20,
+  "regionNames": [
+    "The Glass Citadel",
+    "Windrest",
+    "Pearl Cay",
+    "Northwatch",
+    "Greyhaven",
+    "Asterfall",
+    "Brineward",
+    "Dawnreach",
+    "Ebonmere",
+    "Frostmarch",
+    "Goldhollow",
+    "Highbarrow",
+    "Ironvale",
+    "Juniper Coast",
+    "Kingswell",
+    "Larkspur",
+    "Mistwood",
+    "New Carrow",
+    "Oakenshield",
+    "Pale Harbor"
+  ],
+  "settlements": [
+    { "name": "The Glass Citadel", "kind": "city" },
+    { "name": "Windrest", "kind": "town" },
+    { "name": "Pearl Cay", "kind": "port" }
+  ],
+  "namingStyle": "High fantasy",
+  "geographicStyle": "Five broad continents with scattered island chains"
+}

@@ -56,6 +56,8 @@ describe("prompt-to-map specification", () => {
       { coastlineComplexity: 6 },
       { regions: 0 },
       { regions: 41 },
+      { archipelagoDensity: -0.01 },
+      { archipelagoDensity: 1.01 },
     ];
 
     for (const change of invalid) {
@@ -66,6 +68,44 @@ describe("prompt-to-map specification", () => {
         }),
       ).toThrow(PromptToMapSpecError);
     }
+  });
+
+  it("accepts bounded country naming and geographic style preferences", () => {
+    const example = VALID_PROMPT_TO_MAP_EXAMPLES[0];
+    expect(
+      validatePromptToMapSpec({
+        ...example,
+        archipelagoDensity: 0.6,
+        regionNames: ["Northreach", "Southmere"],
+        namingStyle: "Old Norse-inspired",
+        geographicStyle: "Long narrow island chains",
+      }),
+    ).toMatchObject({
+      archipelagoDensity: 0.6,
+      regionNames: ["Northreach", "Southmere"],
+      namingStyle: "Old Norse-inspired",
+      geographicStyle: "Long narrow island chains",
+    });
+
+    expect(() =>
+      validatePromptToMapSpec({
+        ...example,
+        regionNames: ["Repeated", "Repeated"],
+      }),
+    ).toThrow(/unique/);
+    expect(() =>
+      validatePromptToMapSpec({
+        ...example,
+        regions: 1,
+        regionNames: ["Northreach", "Southmere"],
+      }),
+    ).toThrow(/cannot exceed/);
+    expect(() =>
+      validatePromptToMapSpec({
+        ...example,
+        namingStyle: "x".repeat(81),
+      }),
+    ).toThrow(/80 characters/);
   });
 
   it("rejects invalid booleans, settlements and JSON", () => {

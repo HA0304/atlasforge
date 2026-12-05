@@ -1,3 +1,4 @@
+import { editorView, preflightDocumentLimits, validateV2 } from "../map/v2";
 import {
   MapDocumentError,
   parseMapDocument,
@@ -40,12 +41,16 @@ export function loadMapFromStorage(
   }
 
   try {
-    return { status: "restored", map: parseMapDocument(saved) };
+    const raw:unknown = JSON.parse(saved);
+    preflightDocumentLimits(raw,true);
+    return { status: "restored", map: typeof raw === "object" && raw !== null && "version" in raw && raw.version === 2
+      ? editorView(validateV2(raw)) : parseMapDocument(saved) };
   } catch (error) {
     try {
+      storage.setItem(`${key}:recovery`, saved);
       storage.removeItem(key);
     } catch {
-      // The stale value remains inaccessible; the in-memory document is unchanged.
+      return { status: "unavailable", error: "write" };
     }
 
     return {

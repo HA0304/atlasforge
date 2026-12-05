@@ -1,3 +1,10 @@
+import {
+  isGeographyPreset,
+  isTerrainResolution,
+  type GeographyPreset,
+  type TerrainResolution,
+} from "../map/types";
+
 export const PROMPT_TO_MAP_SPEC_VERSION = 1 as const;
 
 export type SettlementKind = "town" | "city" | "port";
@@ -16,6 +23,12 @@ export interface PromptToMapSpec {
   archipelagos: boolean;
   regions: number;
   settlements: SettlementSpec[];
+  archipelagoDensity?: number;
+  regionNames?: string[];
+  namingStyle?: string;
+  geographicStyle?: string;
+  preset?: GeographyPreset;
+  resolution?: TerrainResolution;
 }
 
 export class PromptToMapSpecError extends Error {
@@ -166,6 +179,12 @@ export function validatePromptToMapSpec(value: unknown): PromptToMapSpec {
       "archipelagos",
       "regions",
       "settlements",
+      "archipelagoDensity",
+      "regionNames",
+      "namingStyle",
+      "geographicStyle",
+      "preset",
+      "resolution",
     ],
     "spec",
   );
@@ -192,6 +211,71 @@ export function validatePromptToMapSpec(value: unknown): PromptToMapSpec {
       "spec.settlements",
     );
   }
+  const regions = requireInteger(spec, "regions", 1, 40, "spec");
+
+  let archipelagoDensity: number | undefined;
+  if (spec.archipelagoDensity !== undefined) {
+    archipelagoDensity = requireNumber(spec, "archipelagoDensity", 0, 1, "spec");
+  }
+
+  let regionNames: string[] | undefined;
+  if (spec.regionNames !== undefined) {
+    if (
+      !Array.isArray(spec.regionNames) ||
+      spec.regionNames.length > 40 ||
+      spec.regionNames.some(
+        (name) =>
+          typeof name !== "string" ||
+          name.trim().length === 0 ||
+          name.length > 80,
+      )
+    ) {
+      throw new PromptToMapSpecError(
+        "expected at most 40 non-empty names of at most 80 characters",
+        "spec.regionNames",
+      );
+    }
+    regionNames = spec.regionNames.map((name) => name.trim());
+    if (regionNames.length > regions) {
+      throw new PromptToMapSpecError(
+        "region names cannot exceed the requested region count",
+        "spec.regionNames",
+      );
+    }
+    if (new Set(regionNames).size !== regionNames.length) {
+      throw new PromptToMapSpecError(
+        "region names must be unique",
+        "spec.regionNames",
+      );
+    }
+  }
+
+  const optionalStyle = (key: "namingStyle" | "geographicStyle") => {
+    const value = spec[key];
+    if (value === undefined) {
+      return undefined;
+    }
+    if (typeof value !== "string" || value.trim().length === 0 || value.length > 80) {
+      throw new PromptToMapSpecError(
+        "expected a non-empty string of at most 80 characters",
+        `spec.${key}`,
+      );
+    }
+    return value.trim();
+  };
+  const namingStyle = optionalStyle("namingStyle");
+  const geographicStyle = optionalStyle("geographicStyle");
+  const preset = spec.preset;
+  if (preset !== undefined && !isGeographyPreset(preset)) {
+    throw new PromptToMapSpecError("unknown geography preset", "spec.preset");
+  }
+  const resolution = spec.resolution;
+  if (resolution !== undefined && !isTerrainResolution(resolution)) {
+    throw new PromptToMapSpecError(
+      "expected a resolution of 256, 512, or 1024",
+      "spec.resolution",
+    );
+  }
 
   return {
     version: PROMPT_TO_MAP_SPEC_VERSION,
@@ -206,8 +290,14 @@ export function validatePromptToMapSpec(value: unknown): PromptToMapSpec {
       "spec",
     ),
     archipelagos: requireBoolean(spec, "archipelagos", "spec"),
-    regions: requireInteger(spec, "regions", 1, 40, "spec"),
+    regions,
     settlements,
+    ...(archipelagoDensity === undefined ? {} : { archipelagoDensity }),
+    ...(regionNames === undefined ? {} : { regionNames }),
+    ...(namingStyle === undefined ? {} : { namingStyle }),
+    ...(geographicStyle === undefined ? {} : { geographicStyle }),
+    ...(preset === undefined ? {} : { preset }),
+    ...(resolution === undefined ? {} : { resolution }),
   };
 }
 

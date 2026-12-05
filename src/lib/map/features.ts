@@ -12,6 +12,9 @@ export function moveFeature(feature: MapFeature, delta: Point): MapFeature {
     return {
       ...feature,
       points: translatePoints(feature.points, delta),
+      ...(feature.holes
+        ? { holes: feature.holes.map((ring) => translatePoints(ring, delta)) }
+        : {}),
     };
   }
 
