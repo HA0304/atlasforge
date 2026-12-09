@@ -1,0 +1,9 @@
+.feature { outline: none; }
+.feature:focus-visible > path:first-of-type,
+.feature:focus-visible > g > :first-child,
+.feature:focus-visible > text {
+  stroke: var(--flag);
+  stroke-width: 3px;
+  stroke-opacity: 1;
+}
+.feature:focus-visible > :first-child { filter: drop-shadow(0 0 2px var(--flag)); }

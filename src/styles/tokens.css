@@ -1,0 +1,67 @@
+/*
+ * AtlasForge design tokens — "Survey Sheet".
+ * Applied to any element carrying data-theme="light|dark" (the workspace root).
+ * Chrome tokens only: map artwork palettes are document content and never read these,
+ * except the neutral Studio sheet and selection/validation overlays.
+ */
+[data-theme] {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-data: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --control-h: 28px;
+  --motion: 120ms;
+}
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f2ee;
+  --surface: #fcfcfa;
+  --surface-2: #f3f2ee;
+  --hover: #eceae4;
+  --text: #1a1d21;
+  --muted: #566070;
+  --rule: #dcd9d1;
+  --rule-strong: #b9b5a8;
+  --accent: #245cda;
+  --accent-ink: #ffffff;
+  --accent-weak: #e6edfb;
+  --flag: #6d28d9;
+  --flag-weak: #eee8fb;
+  --ok: #1d6f45;
+  --warn: #8a5a00;
+  --err: #b3261e;
+  --err-weak: #fbeceb;
+  --canvas: #e4e3dd;
+  --sheet: #fafaf8;
+  --shadow-pop: 0 6px 20px rgb(20 24 30 / 0.16);
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #14171b;
+  --surface: #1b2026;
+  --surface-2: #15191e;
+  --hover: #252c35;
+  --text: #e8ebef;
+  --muted: #a3adb9;
+  --rule: #2c333c;
+  --rule-strong: #414b57;
+  --accent: #8eb4ff;
+  --accent-ink: #0d1b33;
+  --accent-weak: #223250;
+  --flag: #b79bff;
+  --flag-weak: #2b2347;
+  --ok: #6bd49b;
+  --warn: #f2c14e;
+  --err: #ff8f85;
+  --err-weak: #3a1f1d;
+  --canvas: #0f1216;
+  --sheet: #1a2028;
+  --shadow-pop: 0 6px 20px rgb(0 0 0 / 0.5);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme] { --motion: 0ms; }
+}

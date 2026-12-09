@@ -1,5 +1,7 @@
 "use client";
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {useConfirm} from './workspace/confirm';
+import ui from './workspace/ui.module.css';
 import {accountChanged,mergePage,cloudRequest,externalizeTerrain,hydrateTerrain,type MapMeta,type Mutation,type Revision} from '@/lib/cloud/client';
 import {createEmptyMapDocument} from '@/lib/map/serialization';
 import {canonical,diffDocuments} from '@/lib/cloud/diff';
@@ -13,13 +15,16 @@ interface Props {
  getEditToken:()=>unknown;
 }
 export function CloudMaps({getDocument,applyDocument,getEditToken,embedded=false}:Props){
- const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState(''),[csrf,setCsrf]=useState<string|null>(null),[user,setUser]=useState<string|null>(null);
+ const confirm=useConfirm();
+ const [open,setOpen]=useState(embedded),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[status,setStatus]=useState(''),[csrf,setCsrf]=useState<string|null>(null),[user,setUser]=useState<string|null>(null);
  const [maps,setMaps]=useState<MapMeta[]>([]),[active,setActive]=useState<MapMeta|null>(null),[revisions,setRevisions]=useState<Revision[]>([]),[message,setMessage]=useState('');
  const [mapCursor,setMapCursor]=useState<string|null>(null),[revisionCursor,setRevisionCursor]=useState<string|null>(null);
  const activeRef=useRef<MapMeta|null>(null),busyRef=useRef(false);
  const identityRef=useRef<string|null>(null);
  const pendingRef=useRef<{key:string;id:string}|null>(null);
  const terrainRef=useRef<{mapId:string;hash:string;terrain:MapDocumentV2['terrain']}|null>(null);
+ useEffect(()=>{if(embedded){void run(async()=>{await session();setLoaded(true);});}// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[]);
  function selectActive(value:MapMeta|null){activeRef.current=value;setActive(value);}
  async function run(action:()=>Promise<void>){
   if(busyRef.current)return;busyRef.current=true;setBusy(true);
@@ -42,7 +47,7 @@ export function CloudMaps({getDocument,applyDocument,getEditToken,embedded=false
   setRevisions(previous=>mergePage(previous,result.items,!!cursor));setRevisionCursor(result.nextCursor);
  }
  async function load(id:string){
-  if(!window.confirm('Open this cloud map? Export any unsaved local work first.'))return;
+  if(!(await confirm({title:'Open this cloud map?',body:'The working copy is replaced and local undo history resets. Export any unsaved local work first.',confirmLabel:'Open map'})))return;
   const token=getEditToken();
   const result=await cloudRequest<{map:MapMeta;document:MapDocumentV2}>(`/api/maps/${id}`);
   const doc=await hydrateTerrain(validateV2(result.document),id);
@@ -77,7 +82,7 @@ export function CloudMaps({getDocument,applyDocument,getEditToken,embedded=false
  }
  async function restore(revision:Revision){
   const current=activeRef.current;if(!current||!csrf)return;
-  if(!window.confirm(`Restore “${revision.message}” into the working map? Existing commits are retained.`))return;
+  if(!(await confirm({title:'Restore this commit?',body:`Restore “${revision.message}” into the working map. Existing commits are retained and the restore is one undo step.`,confirmLabel:'Restore'})))return;
   const token=getEditToken();
   const payload={expectedVersion:current.workingVersion,revisionId:revision.id};
   const key='restore:'+current.id+canonical(payload);
@@ -98,28 +103,35 @@ export function CloudMaps({getDocument,applyDocument,getEditToken,embedded=false
   const local=await getDocument();const changes=diffDocuments(validateV2(result.document),local);
   setStatus(`Unsaved local diff: ${changes.added.length} added, ${changes.removed.length} removed, ${changes.changed.length} changed. Metadata: ${changes.metadataChanged.join(', ')||'none'}.`);
  }
- return <div className={embedded?"":"absolute bottom-5 left-4 z-30 text-xs"}>
-  <button className="rounded-xl bg-white px-3 py-2 shadow" onClick={()=>{setOpen(!open);if(!open)void run(session);}}>Cloud maps</button>
-  {open?<section aria-label="Private cloud maps" className={embedded?"":"mt-2 max-h-[65vh] w-80 overflow-auto rounded-xl bg-white p-3 shadow-lg"}>
-   <p role="status" className="mb-2 break-words">{status||'Cloud storage is optional. Local editing remains available.'}</p>
-   <button disabled={busy} onClick={()=>void run(session)}>Refresh status</button>
-   {!user?<button disabled={busy} className="ml-3" onClick={()=>void run(async()=>{const result=await cloudRequest<{url:string}>('/api/auth','POST',{});window.location.assign(result.url);})}>Sign in with GitHub</button>:<>
-    <button disabled={busy} className="ml-3" onClick={()=>void run(async()=>{
-     if(!window.confirm('Sign out? Export private/unsaved work first. The open private map will be cleared.'))return;
-     await cloudRequest('/api/auth','DELETE',undefined,csrf??undefined);
-     selectActive(null);terrainRef.current=null;pendingRef.current=null;setMaps([]);setRevisions([]);setUser(null);setCsrf(null);identityRef.current=null;
-     applyDocument(await migrateV1(createEmptyMapDocument()),'open',null,true);setStatus('Signed out. Private map cleared from the editor.');
-    })}>Sign out</button>
-    <p className="mt-3">{active?`Map ${active.id.slice(0,8)} · version ${active.workingVersion}`:'No cloud map selected'}</p>
-    <div className="my-2 flex gap-3"><button disabled={busy} onClick={()=>void run(()=>save())}>Save</button><button disabled={busy} onClick={()=>void run(()=>save(false,true))}>Save a copy</button></div>
-    <label>Commit message<input className="my-2 w-full rounded border p-1" value={message} maxLength={200} onChange={event=>setMessage(event.target.value)}/></label>
-    <button disabled={busy||!message.trim()} onClick={()=>void run(()=>save(true))}>Commit snapshot</button>
-    <ul className="my-3 space-y-2">{maps.map(map=><li key={map.id}><button disabled={busy} onClick={()=>void run(()=>load(map.id))}>Open {map.name??map.id}</button></li>)}</ul>
-    {mapCursor?<button disabled={busy} onClick={()=>void run(()=>list(mapCursor))}>Load more maps</button>:null}
-    <p>Commits</p><ul className="mt-2 space-y-2">{revisions.map(revision=><li key={revision.id}>{revision.sequence}. {revision.message}<div className="flex gap-3"><button disabled={busy} onClick={()=>void run(()=>diff(revision))}>Diff local</button><button disabled={busy} onClick={()=>void run(()=>restore(revision))}>Restore</button></div></li>)}</ul>
-    {revisionCursor&&active?<button disabled={busy} onClick={()=>void run(()=>history(active.id,revisionCursor))}>Load more commits</button>:null}
-   </>}
-   {busy?<p role="status">Cloud request in progress…</p>:null}
+ return <div>
+  {!embedded&&<button className={ui.btn} onClick={()=>{setOpen(!open);if(!open)void run(session);}}>Cloud maps</button>}
+  {open?<section aria-label="Private cloud maps" className={ui.stack}>
+   <p role="status" className={ui.hint} style={{overflowWrap:'anywhere'}}>{busy&&!loaded?'Loading cloud status…':status||'Cloud storage is optional. Local editing remains available.'}</p>
+   <div className={ui.row}>
+    {!user?<button disabled={busy} className={ui.btnPrimary} onClick={()=>void run(async()=>{const result=await cloudRequest<{url:string}>('/api/auth','POST',{});window.location.assign(result.url);})}>Sign in with GitHub</button>:
+     <button disabled={busy} className={ui.btn} onClick={()=>void run(async()=>{
+      if(!(await confirm({title:'Sign out?',body:'The open private map is cleared from the editor. Export private or unsaved work first.',confirmLabel:'Sign out',destructive:true})))return;
+      await cloudRequest('/api/auth','DELETE',undefined,csrf??undefined);
+      selectActive(null);terrainRef.current=null;pendingRef.current=null;setMaps([]);setRevisions([]);setUser(null);setCsrf(null);identityRef.current=null;
+      applyDocument(await migrateV1(createEmptyMapDocument()),'open',null,true);setStatus('Signed out. Private map cleared from the editor.');
+     })}>Sign out</button>}
+    <button disabled={busy} className={ui.btn} onClick={()=>void run(session)}>Refresh status</button>
+   </div>
+   {user?<>
+    <p className={ui.hint}>{active?`Map ${active.id.slice(0,8)} · version ${active.workingVersion}`:'No cloud map selected'}</p>
+    <div className={ui.row}><button disabled={busy} className={ui.btn} onClick={()=>void run(()=>save())}>Save</button><button disabled={busy} className={ui.btn} onClick={()=>void run(()=>save(false,true))}>Save a copy</button></div>
+    <label className={ui.field}><span>Commit message</span><input className={ui.input} value={message} maxLength={200} onChange={event=>setMessage(event.target.value)}/></label>
+    <button disabled={busy||!message.trim()} className={ui.btn} onClick={()=>void run(()=>save(true))}>Commit snapshot</button>
+    <h4 className={ui.sectionTitle}>Maps <span className={ui.count}>{maps.length}</span></h4>
+    {maps.length===0&&!busy?<p className={ui.hint}>No saved maps yet. Save the working copy to create one.</p>:null}
+    <ul style={{margin:0,padding:0,listStyle:'none'}}>{maps.map(map=><li key={map.id}><button disabled={busy} className={ui.rowButton} onClick={()=>void run(()=>load(map.id))}>Open {map.name??map.id}</button></li>)}</ul>
+    {mapCursor?<button disabled={busy} className={ui.btn} onClick={()=>void run(()=>list(mapCursor))}>Load more maps</button>:null}
+    <h4 className={ui.sectionTitle}>Commits <span className={ui.count}>{revisions.length}</span></h4>
+    {active&&revisions.length===0&&!busy?<p className={ui.hint}>No commits yet. Commit a snapshot to create one.</p>:null}
+    <ul style={{margin:0,padding:0,listStyle:'none'}} className={ui.stack}>{revisions.map(revision=><li key={revision.id}><div>{revision.sequence}. {revision.message}</div><div className={ui.row}><button disabled={busy} className={ui.btn} onClick={()=>void run(()=>diff(revision))}>Diff local</button><button disabled={busy} className={ui.btn} onClick={()=>void run(()=>restore(revision))}>Restore</button></div></li>)}</ul>
+    {revisionCursor&&active?<button disabled={busy} className={ui.btn} onClick={()=>void run(()=>history(active.id,revisionCursor))}>Load more commits</button>:null}
+   </>:null}
+   {busy&&loaded?<p className={ui.hint} role="status">Cloud request in progress…</p>:null}
   </section>:null}
  </div>;
 }

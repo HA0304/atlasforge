@@ -1,17 +1,18 @@
 import type { FeatureV2 } from '@/lib/map/v2';
 import { safePaint } from "@/lib/map/styles";
-import type { MouseEvent, PointerEvent } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { memo, useMemo } from "react";
 
-import type { LabelFeature, MapFeature, PolygonFeature } from "@/lib/map/types";
+import type { LabelFeature, MapFeature as MapFeatureModel, PolygonFeature } from "@/lib/map/types";
 import {
   simplifyRingIndices,
   smoothPolygonRings,
 } from "@/lib/generation/smoothing";
 import { createTerrainRelief } from "@/lib/generation/terrain";
+import styles from "./MapFeature.module.css";
 
 export interface MapFeatureProps {
-  feature: MapFeature;
+  feature: MapFeatureModel;
   selected: boolean;
   invalid?: boolean;
   onSelect: (featureId: string) => void;
@@ -25,6 +26,11 @@ export interface MapFeatureProps {
   viewportScale: number;
   nativeFeature?: FeatureV2;
   interactive?: boolean;
+  /** Roving tabindex: exactly one feature is in the tab sequence. */
+  tabbable?: boolean;
+  /** Matched by the current query. */
+  highlighted?: boolean;
+  onKeyDown?: (event: KeyboardEvent<SVGGElement>, featureId: string) => void;
 }
 
 function ringPath(points: PolygonFeature["points"]): string {
@@ -69,7 +75,7 @@ function FeatureShape({
           fill={isLandmass && !nativeFeature ? "url(#atlas-land-gradient)" : safePaint(feature.fill)}
           fillOpacity={isCountry ? 0.24 : undefined}
           fillRule="evenodd"
-          stroke={invalid ? "#C9463D" : nativeFeature ? safePaint(feature.stroke) : isCountry ? "#877852" : "none"}
+          stroke={invalid ? "var(--err)" : nativeFeature ? safePaint(feature.stroke) : isCountry ? "#877852" : "none"}
           strokeOpacity={isCountry ? 0.72 : undefined}
           strokeWidth={invalid ? 3 : nativeFeature || isCountry ? 1.15 : 0}
           strokeDasharray={invalid ? "5 4" : undefined}
@@ -117,7 +123,7 @@ function FeatureShape({
   );
 }
 
-export function MapFeature({
+export const MapFeature = memo(function MapFeature({
   feature,
   selected,
   invalid = false,
@@ -127,6 +133,9 @@ export function MapFeature({
   viewportScale,
   nativeFeature,
   interactive = true,
+  tabbable = false,
+  highlighted = false,
+  onKeyDown,
 }: MapFeatureProps) {
   function handleClick(event: MouseEvent<SVGGElement>) {
     if(!interactive)return;
@@ -136,21 +145,47 @@ export function MapFeature({
 
   return (
     <g
+      className={styles.feature}
       data-feature-id={feature.id}
+      data-selected={selected || undefined}
       onClick={handleClick}
       onPointerDown={(event) => onPointerDown(event, feature.id)}
+      onKeyDown={onKeyDown ? (event) => onKeyDown(event, feature.id) : undefined}
+      role={interactive ? "button" : "img"}
+      tabIndex={interactive ? (tabbable ? 0 : -1) : undefined}
+      aria-pressed={interactive ? selected : undefined}
       aria-label={`${feature.kind === "polygon" ? feature.name : feature.text}${invalid ? " — spatial validation issue" : ""}`}
     >
       <FeatureShape feature={feature} invalid={invalid} nativeFeature={nativeFeature} />
+      {highlighted && feature.kind === "polygon" ? (
+        <path
+          data-map-highlight
+          d={polygonPath(feature)}
+          fill="none"
+          style={{ stroke: "var(--accent)" }}
+          strokeWidth={3}
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="none"
+        />
+      ) : null}
+      {invalid && feature.kind === "polygon" && feature.points[0] ? (
+        <path
+          data-map-invalid-marker
+          d="M 0 -8 L 7 0 L 0 8 L -7 0 Z"
+          transform={`translate(${feature.points[0].x} ${feature.points[0].y}) scale(${1 / Math.max(viewportScale, 0.05)})`}
+          style={{ fill: "var(--err)", stroke: "var(--sheet)" }}
+          strokeWidth={1.5}
+          pointerEvents="none"
+        />
+      ) : null}
       {selected && feature.kind === "polygon" ? (
         <>
           <path
             data-map-selection-outline
             d={polygonPath(feature)}
             fill="none"
-            stroke="#657f61"
-            strokeWidth={3}
-            strokeDasharray="8 6"
+            style={{ stroke: "var(--flag)" }}
+            strokeWidth={2.5}
             vectorEffect="non-scaling-stroke"
             pointerEvents="none"
           />
@@ -163,9 +198,8 @@ export function MapFeature({
                 key={`${feature.id}-ring-${ringIndex}-vertex-${index}`}
                 cx={point.x}
                 cy={point.y}
-                r={7}
-                fill="#ffffff"
-                stroke="#657f61"
+                r={6}
+                style={{ fill: "var(--sheet)", stroke: "var(--flag)" }}
                 strokeWidth={2}
                 vectorEffect="non-scaling-stroke"
                 data-vertex-handle
@@ -189,7 +223,7 @@ export function MapFeature({
           width={feature.text.length * feature.fontSize * 0.6}
           height={feature.fontSize * 1.4}
           fill="none"
-          stroke="#657f61"
+          style={{ stroke: "var(--flag)" }}
           strokeWidth={2}
           strokeDasharray="6 4"
           vectorEffect="non-scaling-stroke"
@@ -198,7 +232,7 @@ export function MapFeature({
       ) : null}
     </g>
   );
-}
+});
 
 export const CoastlineOutline = memo(function CoastlineOutline({
   feature,

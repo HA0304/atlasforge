@@ -1,0 +1,6 @@
+.root { position: relative; height: 100%; width: 100%; overflow: hidden; background: var(--canvas); }
+.surface { position: absolute; inset: 0; touch-action: none; user-select: none; cursor: default; }
+.surface[data-mode='pan'] { cursor: grab; }
+.surface[data-mode='draw'], .surface[data-mode='text'] { cursor: crosshair; }
+.surface.panning { cursor: grabbing; }
+.svg { display: block; width: 100%; height: 100%; }

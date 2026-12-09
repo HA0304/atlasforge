@@ -1,12 +1,18 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import styles from "./MapViewport.module.css";
+import type { Readout } from "./workspace/readout";
+import { revealBounds, type WorldBounds } from "./workspace/viewportReveal";
 
 import {
   fitViewport,
@@ -37,8 +43,22 @@ const INITIAL_SIZE: Size = { width: 0, height: 0 };
 const INITIAL_VIEWPORT: Viewport = { x: 0, y: 0, scale: 1 };
 const VIEWPORT_PADDING = 48;
 
+export interface ViewportController {
+  zoomIn(): void;
+  zoomOut(): void;
+  fit(): void;
+  /** Brings world-space bounds into view, zooming out only if they do not fit. */
+  reveal(bounds: WorldBounds): void;
+}
+
 export interface MapViewportProps {
   map: MapDocument;
+  highlightedFeatureIds?: ReadonlySet<string>;
+  /** Receives the imperative controller on mount and null on unmount. */
+  onController?: (controller: ViewportController | null) => void;
+  readout?: Readout;
+  onRejectedPoint?: () => void;
+  onDeleteFeature?: (featureId: string) => void;
   appearance?: "studio" | "sandbox";
   mode?: "select" | "pan" | "draw" | "text";
   selectedFeatureId?: string;
@@ -68,8 +88,13 @@ export interface MapViewportProps {
   onCancelInteraction?: () => void;
 }
 
-export function MapViewport({
+export const MapViewport = memo(function MapViewport({
   map,
+  highlightedFeatureIds,
+  onController,
+  readout,
+  onRejectedPoint,
+  onDeleteFeature,
   appearance = "sandbox",
   mode = "pan",
   selectedFeatureId,
@@ -89,6 +114,7 @@ export function MapViewport({
   onFinishDrawing,
   onCancelInteraction,
 }: MapViewportProps) {
+  const [tabStop, setTabStop] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const sizeRef = useRef<Size>(INITIAL_SIZE);
   const hasMeasuredRef = useRef(false);
@@ -124,6 +150,27 @@ export function MapViewport({
   const [drawingPreviewPoint, setDrawingPreviewPoint] = useState<Vec2 | null>(
     null,
   );
+
+  // Latest props/state for handlers that must keep a stable identity (memoised features).
+  const live = useRef({ mode, map, scale: INITIAL_VIEWPORT.scale, onSelectFeature, onFeatureDragStart, onVertexDragStart, onDeleteFeature });
+  useEffect(() => {
+    live.current = { mode, map, scale: viewport.scale, onSelectFeature, onFeatureDragStart, onVertexDragStart, onDeleteFeature };
+  });
+
+  useEffect(() => {
+    readout?.set({ viewport, size });
+  }, [readout, viewport, size]);
+
+  useEffect(() => {
+    if (!onController) return;
+    onController({
+      zoomIn: () => setViewport((current) => zoomViewportAtCenter(current, sizeRef.current, 1.25)),
+      zoomOut: () => setViewport((current) => zoomViewportAtCenter(current, sizeRef.current, 1 / 1.25)),
+      fit: () => setViewport(resetViewport({ width: live.current.map.width, height: live.current.map.height }, sizeRef.current, VIEWPORT_PADDING)),
+      reveal: (bounds) => setViewport((current) => revealBounds(current, sizeRef.current, bounds, VIEWPORT_PADDING)),
+    });
+    return () => onController(null);
+  }, [onController]);
 
   const renderVertexPreview = useCallback(
     (
@@ -303,7 +350,8 @@ export function MapViewport({
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (event.code === 'Space' && !target?.closest('input,textarea,select,[contenteditable=true]')) {
+      const onCanvasOrPage = !target || target === document.body || !!target.closest('[data-map-canvas]');
+      if (event.code === 'Space' && onCanvasOrPage && !target?.closest('input,textarea,select,button,a,[role=button],[contenteditable=true]')) {
         event.preventDefault(); spaceRef.current = true;
       }
     };
@@ -312,20 +360,6 @@ export function MapViewport({
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', blur);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur); };
   }, []);
-
-  function zoomAtCenter(factor: number) {
-    setViewport((current) => zoomViewportAtCenter(current, size, factor));
-  }
-
-  function resetView() {
-    setViewport(
-      resetViewport(
-        { width: map.width, height: map.height },
-        size,
-        VIEWPORT_PADDING,
-      ),
-    );
-  }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (mode !== "pan" && !spaceRef.current && event.button !== 1) {
@@ -348,14 +382,17 @@ export function MapViewport({
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (mode === "draw" && interactionRef.current === null) {
+    if (readout || (mode === "draw" && interactionRef.current === null)) {
       const bounds = event.currentTarget.getBoundingClientRect();
       const point = screenToWorld(
         { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
         viewport,
       );
-      setDrawingPreviewPoint(point);
-      onDrawingPreview?.(point);
+      readout?.set({ pointer: point });
+      if (mode === "draw" && interactionRef.current === null) {
+        setDrawingPreviewPoint(point);
+        onDrawingPreview?.(point);
+      }
     }
 
     const interaction = interactionRef.current;
@@ -504,7 +541,7 @@ export function MapViewport({
       { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
       viewport,
     );
-    if (!isPointInDocument(point, map)) return;
+    if (!isPointInDocument(point, map)) { onRejectedPoint?.(); return; }
     const firstPoint = drawingPoints[0];
     if (
       mode === "draw" &&
@@ -522,15 +559,16 @@ export function MapViewport({
     onCanvasClick(point);
   }
 
-  function handleFeaturePointerDown(
+  const handleFeaturePointerDown = useCallback((
     event: ReactPointerEvent<SVGGElement>,
     featureId: string,
-  ) {
-    if (mode !== "select" || spaceRef.current || event.button === 1) return;
-    onSelectFeature?.(featureId);
+  ) => {
+    const { mode: currentMode, map: currentMap, scale } = live.current;
+    if (currentMode !== "select" || spaceRef.current || event.button === 1) return;
+    live.current.onSelectFeature?.(featureId);
     suppressClickRef.current = true;
 
-    if (mode !== "select" || event.button !== 0 || !featureIsEditable(map, featureId)) {
+    if (event.button !== 0 || !featureIsEditable(currentMap, featureId)) {
       return;
     }
 
@@ -543,25 +581,26 @@ export function MapViewport({
       featureId,
       element: event.currentTarget,
       start: { x: event.clientX, y: event.clientY },
-      scale: viewport.scale,
+      scale,
       delta: { x: 0, y: 0 },
     };
-    onFeatureDragStart?.(featureId);
-  }
+    live.current.onFeatureDragStart?.(featureId);
+  }, []);
 
-  function handleVertexPointerDown(
+  const handleVertexPointerDown = useCallback((
     event: ReactPointerEvent<SVGCircleElement>,
     featureId: string,
     vertexIndex: number,
     ringIndex: number,
-  ) {
+  ) => {
+    const { mode: currentMode, map: currentMap } = live.current;
     if (spaceRef.current || event.button === 1) return;
     event.stopPropagation();
     suppressClickRef.current = true;
-    if (mode !== "select" || event.button !== 0 || !featureIsEditable(map, featureId)) {
+    if (currentMode !== "select" || event.button !== 0 || !featureIsEditable(currentMap, featureId)) {
       return;
     }
-    const feature = map.features.find(
+    const feature = currentMap.features.find(
       (item): item is PolygonFeature =>
         item.id === featureId && item.kind === "polygon",
     );
@@ -584,234 +623,190 @@ export function MapViewport({
       startPoint,
       lastPoint: startPoint,
     };
-    onVertexDragStart?.(featureId, vertexIndex, ringIndex);
-  }
+    live.current.onVertexDragStart?.(featureId, vertexIndex, ringIndex);
+  }, []);
 
-  const isGeographicMap = appearance !== "studio" && map.features.some(
-    (feature) =>
-      feature.kind === "polygon" &&
-      (feature.geography?.role === "continent" ||
-        feature.geography?.role === "island"),
-  );
-  const artwork = visibleFeatures(map);
-  const nativeFeatures = new Map(map.sourceV2?.features.map(f => [f.id, f]));
-  const layerAssignments = new Map(map.sourceV2?.features.map(f => [f.id, f.layerId]));
-  const destinationLayer = map.sourceV2?.layers.find(l => l.visible && !l.locked)?.id;
-  const allPolygons = artwork.filter(
-    (feature): feature is PolygonFeature => feature.kind === "polygon",
-  );
-  const allLabels = artwork.filter((feature) => feature.kind === "label");
+  const handleFeatureSelect = useCallback((featureId: string) => {
+    if (live.current.mode === "select" && !spaceRef.current && !suppressClickRef.current) {
+      live.current.onSelectFeature?.(featureId);
+    }
+  }, []);
+
+  const handleFeatureKeyDown = useCallback((event: ReactKeyboardEvent<SVGGElement>, featureId: string) => {
+    const order = Array.from(containerRef.current?.querySelectorAll<SVGGElement>('g[data-feature-id][role="button"]') ?? []);
+    const index = order.findIndex((node) => node.dataset.featureId === featureId);
+    const move = (next: number) => {
+      event.preventDefault();
+      order[Math.max(0, Math.min(order.length - 1, next))]?.focus();
+    };
+    switch (event.key) {
+      case "ArrowRight": case "ArrowDown": move(index + 1); break;
+      case "ArrowLeft": case "ArrowUp": move(index - 1); break;
+      case "Home": move(0); break;
+      case "End": move(order.length - 1); break;
+      case "Enter": case " ":
+        event.preventDefault();
+        live.current.onSelectFeature?.(featureId);
+        break;
+      case "Delete":
+        event.preventDefault();
+        live.current.onDeleteFeature?.(featureId);
+        break;
+      default:
+    }
+  }, []);
+
+  const derived = useMemo(() => {
+    const isGeographic = appearance !== "studio" && map.features.some(
+      (feature) =>
+        feature.kind === "polygon" &&
+        (feature.geography?.role === "continent" ||
+          feature.geography?.role === "island"),
+    );
+    const artwork = visibleFeatures(map);
+    return {
+      isGeographic,
+      nativeFeatures: new Map(map.sourceV2?.features.map(f => [f.id, f])),
+      layerAssignments: new Map(map.sourceV2?.features.map(f => [f.id, f.layerId])),
+      destinationLayer: map.sourceV2?.layers.find(l => l.visible && !l.locked)?.id,
+      polygons: artwork.filter((feature): feature is PolygonFeature => feature.kind === "polygon"),
+      labels: artwork.filter((feature) => feature.kind === "label"),
+      firstFeatureId: artwork[0]?.id ?? null,
+    };
+  }, [map, appearance]);
+  const { isGeographic: isGeographicMap, nativeFeatures, layerAssignments, destinationLayer, polygons: allPolygons, labels: allLabels, firstFeatureId } = derived;
+  const interactive = mode === "select";
+  const activeTabStop = tabStop ?? selectedFeatureId ?? firstFeatureId;
+  const studio = appearance === "studio";
+
+  const featureProps = (feature: (typeof allPolygons)[number] | (typeof allLabels)[number]) => ({
+    feature,
+    nativeFeature: nativeFeatures.get(feature.id),
+    interactive,
+    selected: selectedFeatureId === feature.id,
+    invalid: invalidFeatureIds?.has(feature.id),
+    highlighted: highlightedFeatureIds?.has(feature.id),
+    tabbable: activeTabStop === feature.id,
+    onSelect: handleFeatureSelect,
+    onPointerDown: handleFeaturePointerDown,
+    onVertexPointerDown: handleVertexPointerDown,
+    onKeyDown: handleFeatureKeyDown,
+    // Only features that draw viewport-scaled handles/markers need the live scale.
+    viewportScale: selectedFeatureId === feature.id || invalidFeatureIds?.has(feature.id) ? viewport.scale : 1,
+  });
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#6FAEAA]">
+    <div className={styles.root}>
       <div
         ref={containerRef}
-        className={`absolute inset-0 touch-none select-none ${
-          isPanning ? "cursor-grabbing" : "cursor-grab"
-        }`}
+        data-map-canvas
+        data-mode={mode}
+        className={`${styles.surface} ${isPanning ? styles.panning : ""}`}
         onPointerDownCapture={() => { if (!spaceRef.current) suppressClickRef.current = false; }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
+        onPointerLeave={() => readout?.set({ pointer: null })}
         onPointerUp={stopPanning}
         onPointerCancel={cancelInteraction}
         onLostPointerCapture={handleLostPointerCapture}
         onClick={handleCanvasClick}
+        onFocusCapture={(event) => {
+          const id = (event.target as Element).closest?.("[data-feature-id]")?.getAttribute("data-feature-id");
+          if (id) setTabStop(id);
+        }}
       >
         <svg
           width={size.width}
           height={size.height}
           viewBox={`0 0 ${size.width} ${size.height}`}
-          className="block h-full w-full"
-          role="img"
+          className={styles.svg}
+          role="group"
           aria-label={`${map.name} map`}
+          aria-roledescription="map"
         >
           <defs>
-            <pattern
-              id="map-grid"
-              width={100}
-              height={100}
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M 100 0 L 0 0 0 100"
-                fill="none"
-                stroke="#657F61"
-                strokeOpacity={0.14}
-                strokeWidth={1}
-                vectorEffect="non-scaling-stroke"
-              />
+            <pattern id="map-grid" width={100} height={100} patternUnits="userSpaceOnUse">
+              <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#657F61" strokeOpacity={0.14} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             </pattern>
-            <pattern
-              id="atlas-ocean-current"
-              width={120}
-              height={88}
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M 0 18 C 18 10 34 27 54 18 S 91 10 120 18 M -20 56 C 2 47 21 64 44 56 S 82 48 104 56 S 129 62 146 55"
-                fill="none"
-                stroke="#d3ece0"
-                strokeOpacity={0.22}
-                strokeWidth={1.4}
-              />
+            <pattern id="atlas-ocean-current" width={120} height={88} patternUnits="userSpaceOnUse">
+              <path d="M 0 18 C 18 10 34 27 54 18 S 91 10 120 18 M -20 56 C 2 47 21 64 44 56 S 82 48 104 56 S 129 62 146 55" fill="none" stroke="#d3ece0" strokeOpacity={0.22} strokeWidth={1.4} />
               <circle cx={19} cy={38} r={1.4} fill="#e1efe0" fillOpacity={0.3} />
               <circle cx={92} cy={75} r={1} fill="#e1efe0" fillOpacity={0.26} />
             </pattern>
-            <pattern
-              id="atlas-land-grain"
-              width={30}
-              height={30}
-              patternUnits="userSpaceOnUse"
-            >
+            <pattern id="atlas-land-grain" width={30} height={30} patternUnits="userSpaceOnUse">
               <circle cx={5} cy={8} r={1.2} fill="#706743" fillOpacity={0.32} />
               <circle cx={21} cy={18} r={1} fill="#f3e0a9" fillOpacity={0.44} />
-              <path
-                d="M 11 26 Q 15 22 19 25"
-                fill="none"
-                stroke="#7d8150"
-                strokeOpacity={0.22}
-                strokeWidth={0.8}
-              />
+              <path d="M 11 26 Q 15 22 19 25" fill="none" stroke="#7d8150" strokeOpacity={0.22} strokeWidth={0.8} />
             </pattern>
             <linearGradient id="atlas-land-gradient" x1="0" y1="0" x2="0.9" y2="1">
               <stop offset="0%" stopColor="#d7c58c" />
               <stop offset="48%" stopColor="#bec17a" />
               <stop offset="100%" stopColor="#8da969" />
             </linearGradient>
-            <filter
-              id="atlas-land-shadow"
-              x="-20%"
-              y="-20%"
-              width="150%"
-              height="160%"
-            >
-              <feDropShadow
-                dx={2}
-                dy={4}
-                stdDeviation={4}
-                floodColor="#334e48"
-                floodOpacity={0.38}
-              />
+            <filter id="atlas-land-shadow" x="-20%" y="-20%" width="150%" height="160%">
+              <feDropShadow dx={2} dy={4} stdDeviation={4} floodColor="#334e48" floodOpacity={0.38} />
             </filter>
           </defs>
 
           <rect
             width="100%"
             height="100%"
-            data-map-background={appearance === "studio" ? "neutral" : "world"}
-            fill={appearance === "studio" ? "#edf1f5" : isGeographicMap ? "#68aaa7" : "#8DB7B2"}
+            data-map-background={studio ? "neutral" : "world"}
+            {...(studio ? { style: { fill: "var(--canvas)" } } : { fill: isGeographicMap ? "#68aaa7" : "#8DB7B2" })}
           />
           {isGeographicMap ? (
-            <rect
-              width="100%"
-              height="100%"
-              fill="url(#atlas-ocean-current)"
-              pointerEvents="none"
-            />
+            <rect width="100%" height="100%" fill="url(#atlas-ocean-current)" pointerEvents="none" />
           ) : null}
 
-          <g
-            transform={`translate(${viewport.x} ${viewport.y}) scale(${viewport.scale})`}
-          >
+          <g transform={`translate(${viewport.x} ${viewport.y}) scale(${viewport.scale})`}>
             <rect
               x={0}
               y={0}
               width={map.width}
               height={map.height}
-              fill={appearance === "studio" ? "#f8fafb" : isGeographicMap ? "#6eafaa" : "#D8C49A"}
-              stroke={isGeographicMap ? "#456f68" : "#657F61"}
-              strokeWidth={2}
+              {...(studio
+                ? { style: { fill: "var(--sheet)", stroke: "var(--rule-strong)" } }
+                : { fill: isGeographicMap ? "#6eafaa" : "#D8C49A", stroke: isGeographicMap ? "#456f68" : "#657F61" })}
+              strokeWidth={studio ? 1.5 : 2}
               vectorEffect="non-scaling-stroke"
             />
             {isGeographicMap ? (
-              <rect
-                x={0}
-                y={0}
-                width={map.width}
-                height={map.height}
-                fill="url(#atlas-ocean-current)"
-                pointerEvents="none"
-              />
+              <rect x={0} y={0} width={map.width} height={map.height} fill="url(#atlas-ocean-current)" pointerEvents="none" />
             ) : null}
-            {appearance !== 'studio' && <rect
-              x={0} y={0} width={map.width} height={map.height}
-              fill="url(#map-grid)" opacity={isGeographicMap ? 0.26 : 1}
-            />}
+            {!studio && <rect x={0} y={0} width={map.width} height={map.height} fill="url(#map-grid)" opacity={isGeographicMap ? 0.26 : 1} />}
 
-            {(map.sourceV2?.layers ?? [{id:'legacy'}]).map(layer => {
-              const belongs = (id:string) => !map.sourceV2 || (layerAssignments.get(id) ?? destinationLayer) === layer.id;
-              const polygonFeatures = allPolygons.filter(f => belongs(f.id));
-              const labelFeatures = allLabels.filter(f => belongs(f.id));
-              return <g key={layer.id} data-layer-id={layer.id}>
-            {polygonFeatures.map((feature) => (
-              <MapFeature
-                key={feature.id}
-                feature={feature}
-                nativeFeature={nativeFeatures.get(feature.id)}
-                interactive={mode === "select"}
-                selected={selectedFeatureId === feature.id}
-                invalid={invalidFeatureIds?.has(feature.id)}
-                onSelect={(featureId) => {
-                  if (mode === "select" && !spaceRef.current && !suppressClickRef.current) {
-                    onSelectFeature?.(featureId);
-                  }
-                }}
-                onPointerDown={handleFeaturePointerDown}
-                onVertexPointerDown={handleVertexPointerDown}
-                viewportScale={viewport.scale}
-              />
-            ))}
-            {polygonFeatures.map((feature) =>
-              (appearance !== 'studio' && (feature.geography?.role === "continent" ||
-                feature.geography?.role === "island")) ? (
-                <TerrainRelief
-                  key={`${feature.id}-terrain`}
-                  feature={feature}
-                  width={map.width}
-                  height={map.height}
-                />
-              ) : null,
-            )}
-            {polygonFeatures.map((feature) =>
-              appearance !== 'studio' && (feature.geography?.role === "continent" ||
-              feature.geography?.role === "island") ? (
-                <CoastlineOutline
-                  key={`${feature.id}-coastline`}
-                  feature={feature}
-                  width={map.width}
-                  height={map.height}
-                />
-              ) : null,
-            )}
-            {labelFeatures.map((feature) => (
-              <MapFeature
-                key={feature.id}
-                feature={feature}
-                nativeFeature={nativeFeatures.get(feature.id)}
-                interactive={mode === "select"}
-                selected={selectedFeatureId === feature.id}
-                invalid={invalidFeatureIds?.has(feature.id)}
-                onSelect={(featureId) => {
-                  if (mode === "select" && !spaceRef.current && !suppressClickRef.current) {
-                    onSelectFeature?.(featureId);
-                  }
-                }}
-                onPointerDown={handleFeaturePointerDown}
-                onVertexPointerDown={handleVertexPointerDown}
-                viewportScale={viewport.scale}
-              />
-            ))}
-              </g>;
+            {(map.sourceV2?.layers ?? [{ id: "legacy" }]).map((layer) => {
+              const belongs = (id: string) => !map.sourceV2 || (layerAssignments.get(id) ?? destinationLayer) === layer.id;
+              const polygonFeatures = allPolygons.filter((f) => belongs(f.id));
+              const labelFeatures = allLabels.filter((f) => belongs(f.id));
+              return (
+                <g key={layer.id} data-layer-id={layer.id}>
+                  {polygonFeatures.map((feature) => (
+                    <MapFeature key={feature.id} {...featureProps(feature)} />
+                  ))}
+                  {polygonFeatures.map((feature) =>
+                    !studio && (feature.geography?.role === "continent" || feature.geography?.role === "island") ? (
+                      <TerrainRelief key={`${feature.id}-terrain`} feature={feature} width={map.width} height={map.height} />
+                    ) : null,
+                  )}
+                  {polygonFeatures.map((feature) =>
+                    !studio && (feature.geography?.role === "continent" || feature.geography?.role === "island") ? (
+                      <CoastlineOutline key={`${feature.id}-coastline`} feature={feature} width={map.width} height={map.height} />
+                    ) : null,
+                  )}
+                  {labelFeatures.map((feature) => (
+                    <MapFeature key={feature.id} {...featureProps(feature)} />
+                  ))}
+                </g>
+              );
             })}
             {drawingPoints.length > 0 ? (
               <>
                 <polyline
-                  points={[...drawingPoints, ...(drawingPreviewPoint ? [drawingPreviewPoint] : [])]
-                    .map((point) => `${point.x},${point.y}`)
-                    .join(" ")}
+                  points={[...drawingPoints, ...(drawingPreviewPoint ? [drawingPreviewPoint] : [])].map((point) => `${point.x},${point.y}`).join(" ")}
                   fill="none"
-                  stroke="#657F61"
-                  strokeWidth={3}
+                  style={{ stroke: "var(--flag)" }}
+                  strokeWidth={2.5}
                   strokeDasharray="8 6"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -821,7 +816,8 @@ export function MapViewport({
                     cx={point.x}
                     cy={point.y}
                     r={5}
-                    fill="#657F61"
+                    style={{ fill: index === 0 ? "var(--sheet)" : "var(--flag)", stroke: "var(--flag)" }}
+                    strokeWidth={2}
                     vectorEffect="non-scaling-stroke"
                   />
                 ))}
@@ -830,47 +826,6 @@ export function MapViewport({
           </g>
         </svg>
       </div>
-
-      <div className="absolute bottom-4 right-4 flex items-center gap-1 rounded-full border border-[#353F39]/10 bg-white/95 p-1.5 text-[#353F39] shadow-[0_8px_24px_rgba(53,63,57,0.16)]">
-        <button
-          type="button"
-          onClick={() => zoomAtCenter(1 / 1.25)}
-          aria-label="Zoom out"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-lg font-semibold transition hover:bg-[#F7F5EF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#657F61]"
-        >
-          −
-        </button>
-        <span
-          className="min-w-14 text-center text-xs font-medium tabular-nums"
-          aria-live="polite"
-        >
-          {Math.round(viewport.scale * 100)}%
-        </span>
-        <button
-          type="button"
-          onClick={() => zoomAtCenter(1.25)}
-          aria-label="Zoom in"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-lg font-semibold transition hover:bg-[#F7F5EF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#657F61]"
-        >
-          +
-        </button>
-        <span className="mx-1 h-5 w-px bg-[#353F39]/10" />
-        <button
-          type="button"
-          onClick={resetView}
-          className="rounded-full px-2 py-1 text-xs font-medium transition hover:bg-[#F7F5EF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#657F61]"
-        >
-          Fit
-        </button>
-      </div>
-
-      {map.features.length === 0 ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <p className="rounded bg-white/90 px-4 py-2 text-sm font-medium text-zinc-700 shadow">
-            This map is empty.
-          </p>
-        </div>
-      ) : null}
     </div>
   );
-}
+});
