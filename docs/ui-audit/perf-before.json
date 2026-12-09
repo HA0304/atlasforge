@@ -1,0 +1,10 @@
+{
+  "environment": "headless Chromium 1255 (software rasterization), WSL2, Next 16.4.6 production build served via next start, viewport 1440x900, 2026-12-09. Relative numbers only.",
+  "load": { "firstContentfulPaintMs": 220, "totalEncodedBytes": 231261, "unusedFontFiles": 2, "consoleErrors": 0 },
+  "n24":   { "features": 24,   "domNodes": 285,   "svgNodes": 69,   "wheelMedianMs": 16.6, "wheelP95Ms": 16.9, "mutationsPer20Wheels": 20 },
+  "n500":  { "features": 500,  "domNodes": 3143,  "svgNodes": 1021, "wheelMedianMs": 19.1, "wheelP95Ms": 33.5, "mutationsPer20Wheels": 20, "generateMs": 398 },
+  "n2000": { "features": 2000, "domNodes": 12141, "svgNodes": 4021, "wheelMedianMs": 69.4, "wheelP95Ms": 75.7, "mutationsPer20Wheels": 20,
+             "importMs": 1491, "drag20MovesMs": 645, "dragTotalIncludingCommitMs": 1245, "openObjectsTrayMs": 1024, "objectsTableRows": 2001, "hidePanelMs": 1594 },
+  "sandbox": { "generateWorldMs": 950 },
+  "targets": { "openTrayMs": 150, "hidePanelMs": 150, "dragCommitStallMs": 150, "wheelP95Ms": 40 }
+}
