@@ -4,3 +4,10 @@
 .surface[data-mode='draw'], .surface[data-mode='text'] { cursor: crosshair; }
 .surface.panning { cursor: grabbing; }
 .svg { display: block; width: 100%; height: 100%; }
+
+/* Meridian Glass prototype: the dataset's default palette (and only the default — user-chosen colours are
+ * document content and stay untouched) renders as luminous edges over the night canvas. */
+:global([data-skin='aero']) .svg [fill='#b7d8d3'] { fill: var(--data-fill); }
+:global([data-skin='aero']) .svg [stroke='#26756b'] { stroke: var(--data-stroke); }
+:global([data-skin='aero']) .svg [data-map-selection-outline] { filter: drop-shadow(0 0 3px var(--flag)); }
+:global([data-skin='aero']) .svg [data-map-sheet] { stroke: var(--rule); }

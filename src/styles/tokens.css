@@ -65,3 +65,78 @@
 @media (prefers-reduced-motion: reduce) {
   [data-theme] { --motion: 0ms; }
 }
+
+/*
+ * "Meridian Glass" — visual-identity PROTOTYPE (design-preview only, ?skin=aero). Not approved for the app.
+ * Aero-derived craft, re-expressed for a geospatial instrument: the map runs full-bleed under translucent
+ * glass chrome; every glass surface carries a 1px specular top edge; the active surface gets a luminous rim.
+ * Glass is kept opaque enough (>= 78 %) that text contrast never depends on what is underneath.
+ */
+[data-skin='aero'] {
+  --radius-control: 7px;
+  --radius-panel: 12px;
+  /* Persistent panels sit over a live map: measured, any backdrop blur there costs 2-3x frame time (perf-compare.json),
+   * so they use tinted translucency only. Real frost is reserved for transient overlays (menus, dialogs, toasts). */
+  --glass-blur: none;
+  --overlay-blur: blur(18px) saturate(160%);
+}
+[data-skin='aero'][data-theme='dark'] {
+  --bg: #05080d;
+  --surface: rgb(15 21 31 / 0.86);
+  --surface-solid: #111721;
+  --surface-2: rgb(255 255 255 / 0.045);
+  --hover: rgb(255 255 255 / 0.075);
+  --text: #edf2f9;
+  --muted: #9babbf;
+  --rule: rgb(186 210 255 / 0.10);
+  --rule-strong: rgb(186 210 255 / 0.20);
+  --accent: #5cadff;
+  --accent-ink: #03101f;
+  --accent-weak: rgb(92 173 255 / 0.16);
+  --flag: #7ff2ff;
+  --flag-weak: rgb(127 242 255 / 0.14);
+  --ok: #6be3a4;
+  --warn: #ffcf5c;
+  --err: #ff8c82;
+  --err-weak: rgb(255 140 130 / 0.14);
+  --canvas: #060a11;
+  --sheet: #0a111d;
+  --specular: inset 0 1px 0 rgb(255 255 255 / 0.13);
+  --rim: rgb(186 210 255 / 0.14);
+  --rim-active: rgb(127 214 255 / 0.55);
+  --glow-active: 0 0 22px rgb(92 173 255 / 0.22);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0) 38px);
+  --shadow-pop: 0 14px 40px rgb(0 0 0 / 0.55);
+  --data-fill: rgb(150 180 220 / 0.10);
+  --data-stroke: rgb(170 196 230 / 0.62);
+}
+[data-skin='aero'][data-theme='light'] {
+  --bg: #d9e1ea;
+  --surface: rgb(247 250 254 / 0.88);
+  --surface-solid: #f6f9fd;
+  --surface-2: rgb(16 40 80 / 0.045);
+  --hover: rgb(16 40 80 / 0.07);
+  --text: #0e1724;
+  --muted: #485669;
+  --rule: rgb(16 40 80 / 0.11);
+  --rule-strong: rgb(16 40 80 / 0.22);
+  --accent: #1764d6;
+  --accent-ink: #ffffff;
+  --accent-weak: rgb(23 100 214 / 0.12);
+  --flag: #0a7ea8;
+  --flag-weak: rgb(10 126 168 / 0.12);
+  --ok: #17734a;
+  --warn: #8a5a00;
+  --err: #b3261e;
+  --err-weak: rgb(179 38 30 / 0.10);
+  --canvas: #e3e9f0;
+  --sheet: #f4f7fb;
+  --specular: inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --rim: rgb(16 40 80 / 0.14);
+  --rim-active: rgb(23 100 214 / 0.55);
+  --glow-active: 0 0 18px rgb(23 100 214 / 0.16);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 30px);
+  --shadow-pop: 0 12px 32px rgb(20 40 70 / 0.18);
+  --data-fill: rgb(60 90 130 / 0.08);
+  --data-stroke: rgb(52 74 104 / 0.55);
+}

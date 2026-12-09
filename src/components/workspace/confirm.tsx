@@ -8,7 +8,7 @@ const ConfirmContext = createContext<Confirm | null>(null);
 
 /** Non-blocking replacement for window.confirm: focus-trapped, Escape cancels, Cancel is the default. */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
-  const [pending, setPending] = useState<(ConfirmOptions & { resolve: (value: boolean) => void; theme: string }) | null>(null);
+  const [pending, setPending] = useState<(ConfirmOptions & { resolve: (value: boolean) => void; theme: string; skin: string }) | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -16,8 +16,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const confirm = useCallback<Confirm>(options => new Promise(resolve => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // Tokens are scoped to [data-theme]; the dialog renders outside the workspace root, so carry the theme across.
-    const theme = document.querySelector('[data-theme]')?.getAttribute('data-theme') ?? 'light';
-    setPending({ ...options, resolve, theme });
+    const root = document.querySelector('[data-theme]');
+    const theme = root?.getAttribute('data-theme') ?? 'light';
+    const skin = root?.getAttribute('data-skin') ?? 'sheet';
+    setPending({ ...options, resolve, theme, skin });
   }), []);
   const settle = useCallback((value: boolean) => {
     setPending(current => { current?.resolve(value); return null; });
@@ -41,7 +43,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   return <ConfirmContext.Provider value={confirm}>
     {children}
-    {pending && <div className={ui.scrim} data-theme={pending.theme} onMouseDown={event => { if (event.target === event.currentTarget) settle(false); }}>
+    {pending && <div className={ui.scrim} data-theme={pending.theme} data-skin={pending.skin} onMouseDown={event => { if (event.target === event.currentTarget) settle(false); }}>
       <div ref={dialog} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" className={ui.dialog}>
         <h2 id="confirm-title" className={ui.dialogTitle}>{pending.title}</h2>
         {pending.body && <p id="confirm-body" className={ui.dialogBody}>{pending.body}</p>}

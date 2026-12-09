@@ -760,6 +760,7 @@ export const MapViewport = memo(function MapViewport({
 
           <g transform={`translate(${viewport.x} ${viewport.y}) scale(${viewport.scale})`}>
             <rect
+              data-map-sheet
               x={0}
               y={0}
               width={map.width}

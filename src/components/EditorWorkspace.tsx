@@ -16,8 +16,11 @@ import { useWorkspaceController } from './workspace/useWorkspaceController';
 import styles from './workspace/workspace.module.css';
 import ui from './workspace/ui.module.css';
 
-export function EditorWorkspace({ workspace = 'studio', preview = false }: { workspace?: Workspace; preview?: boolean }) {
-  return <ConfirmProvider><WorkspaceRoot workspace={workspace} preview={preview} /></ConfirmProvider>;
+/** Visual skin. 'sheet' is the shipped Survey Sheet; 'aero' is the Meridian Glass prototype, reachable only from /design-preview until approved. */
+export type Skin = 'sheet' | 'aero';
+
+export function EditorWorkspace({ workspace = 'studio', preview = false, skin = 'sheet' }: { workspace?: Workspace; preview?: boolean; skin?: Skin }) {
+  return <ConfirmProvider><WorkspaceRoot workspace={workspace} preview={preview} skin={skin} /></ConfirmProvider>;
 }
 
 /** Hidden file input behind the Import buttons; kept separate so the shell never handles the element ref itself. */
@@ -25,12 +28,12 @@ function ImportInput({ register, onFile }: { register: (el: HTMLInputElement | n
   return <input ref={register} type="file" accept=".json,.geojson,application/json,application/geo+json" hidden aria-label="Import map file" onChange={e => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />;
 }
 
-function WorkspaceRoot({ workspace, preview }: { workspace: Workspace; preview: boolean }) {
+function WorkspaceRoot({ workspace, preview, skin }: { workspace: Workspace; preview: boolean; skin: Skin }) {
   const ws = useWorkspaceController(workspace, preview);
   const { mapCallbacks: cb } = ws;
   const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).includes('Files');
   return <WorkspaceContext.Provider value={ws}>
-    <main className={styles.root} data-theme={ws.theme} data-mode={ws.interfaceMode} data-workspace={workspace} data-panel-open={ws.panelOpen} data-storage-ready={ws.storageReady}>
+    <main className={styles.root} data-theme={ws.theme} data-skin={skin} data-mode={ws.interfaceMode} data-workspace={workspace} data-panel-open={ws.panelOpen} data-storage-ready={ws.storageReady}>
       <a className={styles.skip} href="#map-canvas">Skip to map</a>
       <h1 className={ui.srOnly}>{workspace === 'studio' ? 'Developer Studio' : 'World Sandbox'} — {ws.doc.name}</h1>
       <TitleBars />

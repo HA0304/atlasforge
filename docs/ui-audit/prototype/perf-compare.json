@@ -1,0 +1,35 @@
+{
+  "environment": "headless Chromium (Playwright 1.65), software rendering, WSL2, 1440x900 dark, production build",
+  "results": {
+    "sheet/europe-218": {
+      "wheelMedianMs": 33.3,
+      "wheelP95Ms": 33.6,
+      "hidePanelMs": 99
+    },
+    "sheet/europe-218+query-highlight": {
+      "wheelMedianMs": 33.3,
+      "wheelP95Ms": 33.7,
+      "hidePanelMs": 123
+    },
+    "sheet/grid-2000": {
+      "wheelMedianMs": 33.3,
+      "wheelP95Ms": 37.8,
+      "hidePanelMs": 149
+    },
+    "aero/europe-218": {
+      "wheelMedianMs": 33.3,
+      "wheelP95Ms": 33.8,
+      "hidePanelMs": 83
+    },
+    "aero/europe-218+query-highlight": {
+      "wheelMedianMs": 33.3,
+      "wheelP95Ms": 36.2,
+      "hidePanelMs": 116
+    },
+    "aero/grid-2000": {
+      "wheelMedianMs": 33.3,
+      "wheelP95Ms": 37.2,
+      "hidePanelMs": 133
+    }
+  }
+}
