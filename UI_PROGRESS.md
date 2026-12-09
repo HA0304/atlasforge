@@ -4,10 +4,14 @@ Plan of record: [`UI_ROADMAP.md`](UI_ROADMAP.md) · Evidence: [`docs/ui-audit/AU
 
 ## Current stage
 
-**Stage 2 — implementation of the UI roadmap: Milestone 1 (workspace shell + workflows) COMPLETE and verified (2026-12-09).**
-Next: Aero-inspired visual-identity exploration (prototypes + measurements, no redesign committed until approved) — see *Open questions*.
+**Stage 3 — visual-identity exploration: prototype ready for review (2026-12-09).** "Meridian Glass" (Aero-inspired; Spline / Nullschool / Arc / Raycast references) is on branch `feat/ui-aero-prototype` at `/design-preview/aero`, written up in `docs/ui-audit/prototype/MERIDIAN_GLASS.md`. The app still ships Survey Sheet. **No redesign rollout until you choose a direction.**
 
 ## Log
+
+### 2026-12-09 — Stage 3: Meridian Glass prototype and a phone-width fix
+
+- Defect found while capturing the prototype: at 390 px the Undo/Redo buttons overlapped the document title and the Simple/Advanced switch was clipped (Milestone 1 shipped this; the page did not scroll, so the overflow check missed it). Fixed in `fix(ui): keep title bars unclipped at phone widths`; `scripts/verify-workspace-ui.mjs` now asserts the bars fit at 1366/900/390 (21 checks, 0 failures).
+- Prototype measurements: persistent backdrop blur over the live map cost 2.5–4× wheel frame time, so persistent glass is tinted translucency only (parity with Survey Sheet: p95 33.8 vs 33.6 ms on 218 Natural Earth polygons). axe: 20 runs, 0 violations.
 
 ### 2026-12-09 — Stage 2, Milestone 1: workspace shell and workflows
 
