@@ -1,5 +1,7 @@
 # Beta implementation checkpoint — December 5, 2026
 
+**Superseded checkpoint:** the sections below describe the earlier representative-screen stage. The user subsequently approved the UI and release work. Current implemented modules, 188-test suite, hosted SQL verification, screenshots, benchmark results and remaining live gates are tracked in [RELEASE_REPORT.md](RELEASE_REPORT.md). This older checkpoint is retained as historical evidence, not a current blocker list or deployment claim.
+
 ## Implemented and preserved
 
 - Architecture freeze: `architecture-decisions.md`, `data-model-v2.md`, `persistence-contract.md`, `geojson-contract.md`, `editor-ui.md`, `implementation-plan.md`, `acceptance-tests.md`, `deferred-requirements.md`.

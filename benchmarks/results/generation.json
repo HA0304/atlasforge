@@ -1,0 +1,1443 @@
+{
+  "environment": {
+    "node": "v24.17.0",
+    "platform": "linux",
+    "kernel": "6.18.33.1-microsoft-standard-WSL2",
+    "cpu": "AMD Ryzen 7 5700U with Radeon Graphics",
+    "logicalCpus": 16,
+    "memoryBytes": 7973015552
+  },
+  "method": {
+    "runs": 5,
+    "warmups": 1,
+    "resolutions": [
+      256,
+      512,
+      1024
+    ],
+    "seeds": [
+      18452,
+      90210,
+      4294967295
+    ],
+    "worldWidth": 1200,
+    "worldHeight": 800,
+    "timing": "sequential Node/Vite SSR runs; opt-in six-stage instrumentation; hashing excluded; nearest-rank percentiles",
+    "baselinePath": null
+  },
+  "sources": {
+    "src/lib/generation/generateMap.ts": "2d5c5f90ae4ffbe05ee20a0021484bb5ed8a706520b9f74394f5cf7375844150",
+    "src/lib/generation/heightfield.ts": "2c77c475f242818bd20779ef912d26f2fb6629eb84317f600c88a6b84fa3f0d7",
+    "src/lib/generation/partition.ts": "d2375ceeae82d47c4c0ec07b5d0656867bf4741bfeee4d69768841a0d296f0e7",
+    "src/lib/generation/coastlines.ts": "7dd3281065b6f614a959ad36d18efd94840767fef829edb493782cacd4a821cf",
+    "src/lib/generation/smoothing.ts": "0ce9d36d97827b30362535528c430ecb5d2070dac91995221ecb69b113f4252d",
+    "src/lib/geometry/polygons.ts": "357964ba11e299a971602023d4dd7ac7d3c7bd89809b4168a331e956216dd949",
+    "src/lib/map/serialization.ts": "a958c5296327295297d0acf40be007bca56d9f23cca9dbcdbbd973362494a496",
+    "src/lib/export/mapSvg.ts": "2aba4d15cd853330970cbb04b341acb0e45ec832080959cdc71405be52698a7d"
+  },
+  "rankings": [
+    {
+      "stage": "heightfield",
+      "totalMs": 25049.661268999993
+    },
+    {
+      "stage": "country partition/contours",
+      "totalMs": 14549.008621000025
+    },
+    {
+      "stage": "document validation/base64",
+      "totalMs": 11074.146809999987
+    },
+    {
+      "stage": "landmass contours/components",
+      "totalMs": 6022.358050999985
+    },
+    {
+      "stage": "SVG serialization",
+      "totalMs": 4608.8583839999965
+    },
+    {
+      "stage": "feature assembly",
+      "totalMs": 20.363430000005792
+    }
+  ],
+  "results": [
+    {
+      "resolution": 256,
+      "seed": 18452,
+      "spec": {
+        "version": 1,
+        "seed": 18452,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 256
+      },
+      "hashes": {
+        "map": "46c1d162e6a870fbf15cd0988f618f9425e968327bd6816f1c0cfe8e5c907adf",
+        "svg": "ce50ef4c22d12911ef983a54c4b4a033e47d6b86914cbcd2d281b032f63ac2b3"
+      },
+      "samples": [
+        {
+          "totalMs": 397.27347999999984,
+          "stages": {
+            "heightfield": 99.4087800000002,
+            "landmass contours/components": 101.60465900000008,
+            "country partition/contours": 101.774946,
+            "feature assembly": 0.6116149999998015,
+            "document validation/base64": 37.03741100000025,
+            "SVG serialization": 56.761545999999726
+          }
+        },
+        {
+          "totalMs": 312.2694339999998,
+          "stages": {
+            "heightfield": 94.51236900000004,
+            "landmass contours/components": 39.7010580000001,
+            "country partition/contours": 78.80665299999964,
+            "feature assembly": 0.3573559999999816,
+            "document validation/base64": 38.5653970000003,
+            "SVG serialization": 60.174879000000146
+          }
+        },
+        {
+          "totalMs": 319.7024779999997,
+          "stages": {
+            "heightfield": 94.58565499999986,
+            "landmass contours/components": 51.92385899999999,
+            "country partition/contours": 82.70061200000009,
+            "feature assembly": 0.28908499999988635,
+            "document validation/base64": 38.5522719999999,
+            "SVG serialization": 51.56151200000022
+          }
+        },
+        {
+          "totalMs": 284.011653,
+          "stages": {
+            "heightfield": 83.16293200000018,
+            "landmass contours/components": 41.152320000000145,
+            "country partition/contours": 65.62544099999968,
+            "feature assembly": 0.36028200000009747,
+            "document validation/base64": 36.969170000000304,
+            "SVG serialization": 56.68731499999967
+          }
+        },
+        {
+          "totalMs": 322.72124699999995,
+          "stages": {
+            "heightfield": 87.08701900000005,
+            "landmass contours/components": 46.433166000000256,
+            "country partition/contours": 71.92405599999984,
+            "feature assembly": 0.9455370000000585,
+            "document validation/base64": 56.22282200000018,
+            "SVG serialization": 60.07921099999976
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 319.7024779999997,
+          "p95Ms": 397.27347999999984,
+          "maxMs": 397.27347999999984
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 94.51236900000004,
+            "p95Ms": 99.4087800000002,
+            "maxMs": 99.4087800000002
+          },
+          "landmass contours/components": {
+            "medianMs": 46.433166000000256,
+            "p95Ms": 101.60465900000008,
+            "maxMs": 101.60465900000008
+          },
+          "country partition/contours": {
+            "medianMs": 78.80665299999964,
+            "p95Ms": 101.774946,
+            "maxMs": 101.774946
+          },
+          "feature assembly": {
+            "medianMs": 0.36028200000009747,
+            "p95Ms": 0.9455370000000585,
+            "maxMs": 0.9455370000000585
+          },
+          "document validation/base64": {
+            "medianMs": 38.5522719999999,
+            "p95Ms": 56.22282200000018,
+            "maxMs": 56.22282200000018
+          },
+          "SVG serialization": {
+            "medianMs": 56.761545999999726,
+            "p95Ms": 60.174879000000146,
+            "maxMs": 60.174879000000146
+          }
+        }
+      }
+    },
+    {
+      "resolution": 256,
+      "seed": 90210,
+      "spec": {
+        "version": 1,
+        "seed": 90210,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 256
+      },
+      "hashes": {
+        "map": "275daaa963c83b4e1cab17b1f4ee312b06d7e7cced7dc818b0dd7da5b0340d12",
+        "svg": "f454c0f3b494bc6dbd5b9c2bd13d21b15839bf85f0b7f9d7c6b8ffa5ede3e55f"
+      },
+      "samples": [
+        {
+          "totalMs": 305.44966100000056,
+          "stages": {
+            "heightfield": 78.2865539999998,
+            "landmass contours/components": 35.05143600000065,
+            "country partition/contours": 65.06674800000019,
+            "feature assembly": 0.3762429999997039,
+            "document validation/base64": 53.85539999999946,
+            "SVG serialization": 72.77332300000035
+          }
+        },
+        {
+          "totalMs": 312.2140609999997,
+          "stages": {
+            "heightfield": 80.12740599999961,
+            "landmass contours/components": 35.80181700000048,
+            "country partition/contours": 68.47882299999947,
+            "feature assembly": 0.48869900000045163,
+            "document validation/base64": 51.845658999999614,
+            "SVG serialization": 75.44234000000051
+          }
+        },
+        {
+          "totalMs": 323.1418029999995,
+          "stages": {
+            "heightfield": 81.12894500000039,
+            "landmass contours/components": 45.33742600000005,
+            "country partition/contours": 68.86960900000031,
+            "feature assembly": 0.500330999999278,
+            "document validation/base64": 51.827244000000064,
+            "SVG serialization": 75.44555600000058
+          }
+        },
+        {
+          "totalMs": 310.4975979999999,
+          "stages": {
+            "heightfield": 79.11696900000061,
+            "landmass contours/components": 35.257361999999375,
+            "country partition/contours": 65.70563500000026,
+            "feature assembly": 0.3409449999999197,
+            "document validation/base64": 56.02661100000023,
+            "SVG serialization": 74.0206589999998
+          }
+        },
+        {
+          "totalMs": 312.70362099999966,
+          "stages": {
+            "heightfield": 81.890222,
+            "landmass contours/components": 36.64589999999953,
+            "country partition/contours": 67.49182100000053,
+            "feature assembly": 0.3159669999995458,
+            "document validation/base64": 55.12059500000032,
+            "SVG serialization": 71.20849699999962
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 312.2140609999997,
+          "p95Ms": 323.1418029999995,
+          "maxMs": 323.1418029999995
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 80.12740599999961,
+            "p95Ms": 81.890222,
+            "maxMs": 81.890222
+          },
+          "landmass contours/components": {
+            "medianMs": 35.80181700000048,
+            "p95Ms": 45.33742600000005,
+            "maxMs": 45.33742600000005
+          },
+          "country partition/contours": {
+            "medianMs": 67.49182100000053,
+            "p95Ms": 68.86960900000031,
+            "maxMs": 68.86960900000031
+          },
+          "feature assembly": {
+            "medianMs": 0.3762429999997039,
+            "p95Ms": 0.500330999999278,
+            "maxMs": 0.500330999999278
+          },
+          "document validation/base64": {
+            "medianMs": 53.85539999999946,
+            "p95Ms": 56.02661100000023,
+            "maxMs": 56.02661100000023
+          },
+          "SVG serialization": {
+            "medianMs": 74.0206589999998,
+            "p95Ms": 75.44555600000058,
+            "maxMs": 75.44555600000058
+          }
+        }
+      }
+    },
+    {
+      "resolution": 256,
+      "seed": 4294967295,
+      "spec": {
+        "version": 1,
+        "seed": 4294967295,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 256
+      },
+      "hashes": {
+        "map": "d670ac310ffcf802a14f65c038484e4ecf3190f646a1542959231deec04cfd7c",
+        "svg": "774cdc82790f6d783649e3b5093b65728708ab6a822010f7fd023fa04cbec04b"
+      },
+      "samples": [
+        {
+          "totalMs": 315.18285899999955,
+          "stages": {
+            "heightfield": 82.24629099999947,
+            "landmass contours/components": 37.34141600000021,
+            "country partition/contours": 81.09944700000051,
+            "feature assembly": 0.4792909999996482,
+            "document validation/base64": 43.90737900000022,
+            "SVG serialization": 70.06773599999997
+          }
+        },
+        {
+          "totalMs": 316.46237199999996,
+          "stages": {
+            "heightfield": 77.62748800000008,
+            "landmass contours/components": 38.47781899999973,
+            "country partition/contours": 83.13765299999977,
+            "feature assembly": 0.3957909999999174,
+            "document validation/base64": 47.036425000000236,
+            "SVG serialization": 69.7402259999999
+          }
+        },
+        {
+          "totalMs": 319.0407349999996,
+          "stages": {
+            "heightfield": 81.3041659999999,
+            "landmass contours/components": 35.75794300000052,
+            "country partition/contours": 87.16772599999967,
+            "feature assembly": 0.4765050000005431,
+            "document validation/base64": 43.691734999999426,
+            "SVG serialization": 70.61212100000012
+          }
+        },
+        {
+          "totalMs": 342.67930700000034,
+          "stages": {
+            "heightfield": 95.56223800000043,
+            "landmass contours/components": 39.60783900000024,
+            "country partition/contours": 92.78028799999993,
+            "feature assembly": 0.3440099999997983,
+            "document validation/base64": 46.17659900000035,
+            "SVG serialization": 68.17460799999935
+          }
+        },
+        {
+          "totalMs": 326.94816100000025,
+          "stages": {
+            "heightfield": 82.49084100000073,
+            "landmass contours/components": 38.71180899999945,
+            "country partition/contours": 89.40100600000005,
+            "feature assembly": 0.34334900000067137,
+            "document validation/base64": 44.24424599999929,
+            "SVG serialization": 71.72749400000066
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 319.0407349999996,
+          "p95Ms": 342.67930700000034,
+          "maxMs": 342.67930700000034
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 82.24629099999947,
+            "p95Ms": 95.56223800000043,
+            "maxMs": 95.56223800000043
+          },
+          "landmass contours/components": {
+            "medianMs": 38.47781899999973,
+            "p95Ms": 39.60783900000024,
+            "maxMs": 39.60783900000024
+          },
+          "country partition/contours": {
+            "medianMs": 87.16772599999967,
+            "p95Ms": 92.78028799999993,
+            "maxMs": 92.78028799999993
+          },
+          "feature assembly": {
+            "medianMs": 0.3957909999999174,
+            "p95Ms": 0.4792909999996482,
+            "maxMs": 0.4792909999996482
+          },
+          "document validation/base64": {
+            "medianMs": 44.24424599999929,
+            "p95Ms": 47.036425000000236,
+            "maxMs": 47.036425000000236
+          },
+          "SVG serialization": {
+            "medianMs": 70.06773599999997,
+            "p95Ms": 71.72749400000066,
+            "maxMs": 71.72749400000066
+          }
+        }
+      }
+    },
+    {
+      "resolution": 512,
+      "seed": 18452,
+      "spec": {
+        "version": 1,
+        "seed": 18452,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 512
+      },
+      "hashes": {
+        "map": "a356424fac7d75873c711892c4ab8f98b813eeae2b89dcf7fba026228abfb8bd",
+        "svg": "4754513042bd9edc1763394147ae26aed1c606abd5c399f76160078681471e51"
+      },
+      "samples": [
+        {
+          "totalMs": 840.3449250000012,
+          "stages": {
+            "heightfield": 334.68032499999936,
+            "landmass contours/components": 110.45005300000048,
+            "country partition/contours": 174.00561799999923,
+            "feature assembly": 0.34232800000063435,
+            "document validation/base64": 118.9136209999997,
+            "SVG serialization": 101.89816400000018
+          }
+        },
+        {
+          "totalMs": 785.740584000001,
+          "stages": {
+            "heightfield": 310.52090300000054,
+            "landmass contours/components": 84.49739599999884,
+            "country partition/contours": 165.9762520000004,
+            "feature assembly": 0.35305800000060117,
+            "document validation/base64": 120.99139300000024,
+            "SVG serialization": 103.3671059999997
+          }
+        },
+        {
+          "totalMs": 786.5714900000003,
+          "stages": {
+            "heightfield": 313.555112,
+            "landmass contours/components": 84.48536299999978,
+            "country partition/contours": 169.5048310000002,
+            "feature assembly": 0.37480999999934284,
+            "document validation/base64": 118.62540799999988,
+            "SVG serialization": 99.99445600000035
+          }
+        },
+        {
+          "totalMs": 783.2474040000016,
+          "stages": {
+            "heightfield": 313.1290719999997,
+            "landmass contours/components": 83.80115900000055,
+            "country partition/contours": 167.7643079999998,
+            "feature assembly": 0.3923430000013468,
+            "document validation/base64": 118.89457499999844,
+            "SVG serialization": 99.22629100000086
+          }
+        },
+        {
+          "totalMs": 877.8584040000005,
+          "stages": {
+            "heightfield": 367.17047300000013,
+            "landmass contours/components": 92.24633100000028,
+            "country partition/contours": 191.1917400000002,
+            "feature assembly": 0.3812629999993078,
+            "document validation/base64": 118.7991490000004,
+            "SVG serialization": 108.03296799999953
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 786.5714900000003,
+          "p95Ms": 877.8584040000005,
+          "maxMs": 877.8584040000005
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 313.555112,
+            "p95Ms": 367.17047300000013,
+            "maxMs": 367.17047300000013
+          },
+          "landmass contours/components": {
+            "medianMs": 84.49739599999884,
+            "p95Ms": 110.45005300000048,
+            "maxMs": 110.45005300000048
+          },
+          "country partition/contours": {
+            "medianMs": 169.5048310000002,
+            "p95Ms": 191.1917400000002,
+            "maxMs": 191.1917400000002
+          },
+          "feature assembly": {
+            "medianMs": 0.37480999999934284,
+            "p95Ms": 0.3923430000013468,
+            "maxMs": 0.3923430000013468
+          },
+          "document validation/base64": {
+            "medianMs": 118.89457499999844,
+            "p95Ms": 120.99139300000024,
+            "maxMs": 120.99139300000024
+          },
+          "SVG serialization": {
+            "medianMs": 101.89816400000018,
+            "p95Ms": 108.03296799999953,
+            "maxMs": 108.03296799999953
+          }
+        }
+      }
+    },
+    {
+      "resolution": 512,
+      "seed": 90210,
+      "spec": {
+        "version": 1,
+        "seed": 90210,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 512
+      },
+      "hashes": {
+        "map": "c616ad09d700df2ebfe01179a5ee6d44b1b6147c477932599608e9be2f20acb5",
+        "svg": "c29f95a19aaaf4ccc243a354a01029eee6fd4d4588d87a97aad2c53d29c60ada"
+      },
+      "samples": [
+        {
+          "totalMs": 933.0170969999999,
+          "stages": {
+            "heightfield": 318.14641699999993,
+            "landmass contours/components": 83.39564699999937,
+            "country partition/contours": 231.5462430000007,
+            "feature assembly": 0.6167850000001636,
+            "document validation/base64": 165.74995499999932,
+            "SVG serialization": 133.50062199999957
+          }
+        },
+        {
+          "totalMs": 927.3902570000009,
+          "stages": {
+            "heightfield": 305.7096150000016,
+            "landmass contours/components": 85.08267799999885,
+            "country partition/contours": 235.54884200000015,
+            "feature assembly": 0.4917550000009214,
+            "document validation/base64": 167.13206999999966,
+            "SVG serialization": 133.386602999999
+          }
+        },
+        {
+          "totalMs": 937.1205200000004,
+          "stages": {
+            "heightfield": 313.27446599999894,
+            "landmass contours/components": 95.43814300000122,
+            "country partition/contours": 230.59826199999952,
+            "feature assembly": 0.45301999999901454,
+            "document validation/base64": 165.65382000000136,
+            "SVG serialization": 131.6670299999987
+          }
+        },
+        {
+          "totalMs": 928.4353550000014,
+          "stages": {
+            "heightfield": 308.61589900000035,
+            "landmass contours/components": 86.2549399999989,
+            "country partition/contours": 232.58135200000106,
+            "feature assembly": 0.5868269999991753,
+            "document validation/base64": 167.37263200000234,
+            "SVG serialization": 132.99088299999858
+          }
+        },
+        {
+          "totalMs": 934.3935160000001,
+          "stages": {
+            "heightfield": 310.8553949999987,
+            "landmass contours/components": 88.45298199999888,
+            "country partition/contours": 232.80035300000236,
+            "feature assembly": 0.370731999999407,
+            "document validation/base64": 169.45647499999905,
+            "SVG serialization": 132.42440500000157
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 933.0170969999999,
+          "p95Ms": 937.1205200000004,
+          "maxMs": 937.1205200000004
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 310.8553949999987,
+            "p95Ms": 318.14641699999993,
+            "maxMs": 318.14641699999993
+          },
+          "landmass contours/components": {
+            "medianMs": 86.2549399999989,
+            "p95Ms": 95.43814300000122,
+            "maxMs": 95.43814300000122
+          },
+          "country partition/contours": {
+            "medianMs": 232.58135200000106,
+            "p95Ms": 235.54884200000015,
+            "maxMs": 235.54884200000015
+          },
+          "feature assembly": {
+            "medianMs": 0.4917550000009214,
+            "p95Ms": 0.6167850000001636,
+            "maxMs": 0.6167850000001636
+          },
+          "document validation/base64": {
+            "medianMs": 167.13206999999966,
+            "p95Ms": 169.45647499999905,
+            "maxMs": 169.45647499999905
+          },
+          "SVG serialization": {
+            "medianMs": 132.99088299999858,
+            "p95Ms": 133.50062199999957,
+            "maxMs": 133.50062199999957
+          }
+        }
+      }
+    },
+    {
+      "resolution": 512,
+      "seed": 4294967295,
+      "spec": {
+        "version": 1,
+        "seed": 4294967295,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 512
+      },
+      "hashes": {
+        "map": "d84ae6abcfda61316409479aa8bc925568318c7bf020d9f86c329c55a307fb6b",
+        "svg": "bcddba3c98bbc44f78a1ce30cb8553ec733242021ad36005c28187f4304b5cdc"
+      },
+      "samples": [
+        {
+          "totalMs": 891.3639690000018,
+          "stages": {
+            "heightfield": 306.5457009999991,
+            "landmass contours/components": 90.39575600000171,
+            "country partition/contours": 178.06293799999912,
+            "feature assembly": 0.337387999999919,
+            "document validation/base64": 167.4137410000003,
+            "SVG serialization": 148.5654829999985
+          }
+        },
+        {
+          "totalMs": 890.4354070000009,
+          "stages": {
+            "heightfield": 312.60303700000077,
+            "landmass contours/components": 101.54539400000067,
+            "country partition/contours": 174.88404199999786,
+            "feature assembly": 0.3184220000002824,
+            "document validation/base64": 161.31953799999974,
+            "SVG serialization": 139.73215100000016
+          }
+        },
+        {
+          "totalMs": 886.4550679999993,
+          "stages": {
+            "heightfield": 306.69495599999937,
+            "landmass contours/components": 90.85559899999862,
+            "country partition/contours": 175.4111350000021,
+            "feature assembly": 0.3179810000001453,
+            "document validation/base64": 173.72791999999754,
+            "SVG serialization": 139.3667510000014
+          }
+        },
+        {
+          "totalMs": 887.6326200000003,
+          "stages": {
+            "heightfield": 307.9160329999977,
+            "landmass contours/components": 94.79160899999988,
+            "country partition/contours": 181.188433000003,
+            "feature assembly": 0.5115029999979015,
+            "document validation/base64": 165.1391309999999,
+            "SVG serialization": 138.05267699999968
+          }
+        },
+        {
+          "totalMs": 881.3734000000004,
+          "stages": {
+            "heightfield": 308.2415489999985,
+            "landmass contours/components": 92.22827600000164,
+            "country partition/contours": 177.80966099999932,
+            "feature assembly": 0.5238170000011451,
+            "document validation/base64": 162.55646999999954,
+            "SVG serialization": 139.98283900000024
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 887.6326200000003,
+          "p95Ms": 891.3639690000018,
+          "maxMs": 891.3639690000018
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 307.9160329999977,
+            "p95Ms": 312.60303700000077,
+            "maxMs": 312.60303700000077
+          },
+          "landmass contours/components": {
+            "medianMs": 92.22827600000164,
+            "p95Ms": 101.54539400000067,
+            "maxMs": 101.54539400000067
+          },
+          "country partition/contours": {
+            "medianMs": 177.80966099999932,
+            "p95Ms": 181.188433000003,
+            "maxMs": 181.188433000003
+          },
+          "feature assembly": {
+            "medianMs": 0.337387999999919,
+            "p95Ms": 0.5238170000011451,
+            "maxMs": 0.5238170000011451
+          },
+          "document validation/base64": {
+            "medianMs": 165.1391309999999,
+            "p95Ms": 173.72791999999754,
+            "maxMs": 173.72791999999754
+          },
+          "SVG serialization": {
+            "medianMs": 139.73215100000016,
+            "p95Ms": 148.5654829999985,
+            "maxMs": 148.5654829999985
+          }
+        }
+      }
+    },
+    {
+      "resolution": 1024,
+      "seed": 18452,
+      "spec": {
+        "version": 1,
+        "seed": 18452,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 1024
+      },
+      "hashes": {
+        "map": "a57952d1f6f07bce06489e3e9b5868d81785b892e196cc1ea64c1b58cf1eb085",
+        "svg": "fac8898a196672ba0f9ff655b6006b6c500266e2c7021e059a0339572abacafa"
+      },
+      "samples": [
+        {
+          "totalMs": 2736.561848000001,
+          "stages": {
+            "heightfield": 1247.276987000001,
+            "landmass contours/components": 229.45943899999838,
+            "country partition/contours": 749.9943950000015,
+            "feature assembly": 0.48954999999841675,
+            "document validation/base64": 418.7005219999992,
+            "SVG serialization": 90.59641000000192
+          }
+        },
+        {
+          "totalMs": 2928.502306999999,
+          "stages": {
+            "heightfield": 1201.935429000001,
+            "landmass contours/components": 227.38246699999945,
+            "country partition/contours": 939.0446230000016,
+            "feature assembly": 0.5507980000002135,
+            "document validation/base64": 461.38135899999907,
+            "SVG serialization": 98.17325499999788
+          }
+        },
+        {
+          "totalMs": 2959.3898389999995,
+          "stages": {
+            "heightfield": 1254.9613590000008,
+            "landmass contours/components": 273.9711329999991,
+            "country partition/contours": 856.7693310000031,
+            "feature assembly": 0.5267719999974361,
+            "document validation/base64": 458.3803130000015,
+            "SVG serialization": 114.74891899999784
+          }
+        },
+        {
+          "totalMs": 2925.9796659999993,
+          "stages": {
+            "heightfield": 1370.6154380000007,
+            "landmass contours/components": 242.02470199999516,
+            "country partition/contours": 772.3325830000031,
+            "feature assembly": 0.4561969999995199,
+            "document validation/base64": 437.2957180000012,
+            "SVG serialization": 103.1626019999967
+          }
+        },
+        {
+          "totalMs": 2855.329862999999,
+          "stages": {
+            "heightfield": 1229.1757940000025,
+            "landmass contours/components": 240.89910000000236,
+            "country partition/contours": 815.3153749999983,
+            "feature assembly": 0.5484740000028978,
+            "document validation/base64": 472.13230199999816,
+            "SVG serialization": 97.22505400000227
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 2925.9796659999993,
+          "p95Ms": 2959.3898389999995,
+          "maxMs": 2959.3898389999995
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 1247.276987000001,
+            "p95Ms": 1370.6154380000007,
+            "maxMs": 1370.6154380000007
+          },
+          "landmass contours/components": {
+            "medianMs": 240.89910000000236,
+            "p95Ms": 273.9711329999991,
+            "maxMs": 273.9711329999991
+          },
+          "country partition/contours": {
+            "medianMs": 815.3153749999983,
+            "p95Ms": 939.0446230000016,
+            "maxMs": 939.0446230000016
+          },
+          "feature assembly": {
+            "medianMs": 0.5267719999974361,
+            "p95Ms": 0.5507980000002135,
+            "maxMs": 0.5507980000002135
+          },
+          "document validation/base64": {
+            "medianMs": 458.3803130000015,
+            "p95Ms": 472.13230199999816,
+            "maxMs": 472.13230199999816
+          },
+          "SVG serialization": {
+            "medianMs": 98.17325499999788,
+            "p95Ms": 114.74891899999784,
+            "maxMs": 114.74891899999784
+          }
+        }
+      }
+    },
+    {
+      "resolution": 1024,
+      "seed": 90210,
+      "spec": {
+        "version": 1,
+        "seed": 90210,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 1024
+      },
+      "hashes": {
+        "map": "323eedfc3e8daaf6246683c18ec058b454784590c0f2f57858bd298a003dc42b",
+        "svg": "21549291ed3ec739a41022c263e2dc8319b0336b8e5c765e7f284fc47937d145"
+      },
+      "samples": [
+        {
+          "totalMs": 2873.702975,
+          "stages": {
+            "heightfield": 1250.0941929999972,
+            "landmass contours/components": 240.52081200000248,
+            "country partition/contours": 621.4906439999977,
+            "feature assembly": 0.40682200000446755,
+            "document validation/base64": 646.4111069999999,
+            "SVG serialization": 114.73874899999646
+          }
+        },
+        {
+          "totalMs": 2983.1712689999986,
+          "stages": {
+            "heightfield": 1250.5721709999998,
+            "landmass contours/components": 326.3076779999974,
+            "country partition/contours": 643.9811090000003,
+            "feature assembly": 0.6250209999998333,
+            "document validation/base64": 639.5529180000012,
+            "SVG serialization": 122.09664299999713
+          }
+        },
+        {
+          "totalMs": 2945.7796929999968,
+          "stages": {
+            "heightfield": 1283.6830289999998,
+            "landmass contours/components": 236.87275399999635,
+            "country partition/contours": 599.7608000000037,
+            "feature assembly": 0.50632300000143,
+            "document validation/base64": 659.2816909999965,
+            "SVG serialization": 165.6263719999988
+          }
+        },
+        {
+          "totalMs": 3250.500826000003,
+          "stages": {
+            "heightfield": 1412.4219539999976,
+            "landmass contours/components": 255.16911799999798,
+            "country partition/contours": 715.1056170000011,
+            "feature assembly": 0.6946440000028815,
+            "document validation/base64": 730.686606999996,
+            "SVG serialization": 136.38408200000413
+          }
+        },
+        {
+          "totalMs": 2951.816206999996,
+          "stages": {
+            "heightfield": 1230.1679470000017,
+            "landmass contours/components": 277.7138649999979,
+            "country partition/contours": 586.8491570000042,
+            "feature assembly": 0.4356869999974151,
+            "document validation/base64": 730.5611470000003,
+            "SVG serialization": 126.0574540000016
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 2951.816206999996,
+          "p95Ms": 3250.500826000003,
+          "maxMs": 3250.500826000003
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 1250.5721709999998,
+            "p95Ms": 1412.4219539999976,
+            "maxMs": 1412.4219539999976
+          },
+          "landmass contours/components": {
+            "medianMs": 255.16911799999798,
+            "p95Ms": 326.3076779999974,
+            "maxMs": 326.3076779999974
+          },
+          "country partition/contours": {
+            "medianMs": 621.4906439999977,
+            "p95Ms": 715.1056170000011,
+            "maxMs": 715.1056170000011
+          },
+          "feature assembly": {
+            "medianMs": 0.50632300000143,
+            "p95Ms": 0.6946440000028815,
+            "maxMs": 0.6946440000028815
+          },
+          "document validation/base64": {
+            "medianMs": 659.2816909999965,
+            "p95Ms": 730.686606999996,
+            "maxMs": 730.686606999996
+          },
+          "SVG serialization": {
+            "medianMs": 126.0574540000016,
+            "p95Ms": 165.6263719999988,
+            "maxMs": 165.6263719999988
+          }
+        }
+      }
+    },
+    {
+      "resolution": 1024,
+      "seed": 4294967295,
+      "spec": {
+        "version": 1,
+        "seed": 4294967295,
+        "continentCount": 5,
+        "landCoverage": 0.28,
+        "coastlineComplexity": 5,
+        "archipelagos": true,
+        "regions": 20,
+        "settlements": [
+          {
+            "name": "The Glass Citadel",
+            "kind": "city"
+          },
+          {
+            "name": "Windrest",
+            "kind": "town"
+          },
+          {
+            "name": "Pearl Cay",
+            "kind": "port"
+          }
+        ],
+        "archipelagoDensity": 0.45,
+        "regionNames": [
+          "The Glass Citadel",
+          "Windrest",
+          "Pearl Cay",
+          "Northwatch",
+          "Greyhaven",
+          "Asterfall",
+          "Brineward",
+          "Dawnreach",
+          "Ebonmere",
+          "Frostmarch",
+          "Goldhollow",
+          "Highbarrow",
+          "Ironvale",
+          "Juniper Coast",
+          "Kingswell",
+          "Larkspur",
+          "Mistwood",
+          "New Carrow",
+          "Oakenshield",
+          "Pale Harbor"
+        ],
+        "namingStyle": "High fantasy",
+        "geographicStyle": "Five broad continents with scattered island chains",
+        "resolution": 1024
+      },
+      "hashes": {
+        "map": "6134a8624b4ac933eb7bb00b916ddd6e6316538024151f14a7a80501e08e5ca0",
+        "svg": "eb4bec3d898482d6a8fd90cae607afdf8698805ac3062efc357af9afc5b26df5"
+      },
+      "samples": [
+        {
+          "totalMs": 2722.5506160000004,
+          "stages": {
+            "heightfield": 1273.7763900000064,
+            "landmass contours/components": 265.5163679999969,
+            "country partition/contours": 581.5562120000031,
+            "feature assembly": 0.38820599999598926,
+            "document validation/base64": 480.3882620000004,
+            "SVG serialization": 120.87203600000066
+          }
+        },
+        {
+          "totalMs": 2929.012474000003,
+          "stages": {
+            "heightfield": 1273.689372000008,
+            "landmass contours/components": 419.56414999999106,
+            "country partition/contours": 639.7887380000029,
+            "feature assembly": 0.42677000000549015,
+            "document validation/base64": 480.1606249999895,
+            "SVG serialization": 115.34127000000444
+          }
+        },
+        {
+          "totalMs": 2981.855994999991,
+          "stages": {
+            "heightfield": 1300.9569360000023,
+            "landmass contours/components": 244.88484499999322,
+            "country partition/contours": 773.25030900001,
+            "feature assembly": 0.5164419999928214,
+            "document validation/base64": 552.8228090000048,
+            "SVG serialization": 109.39286300000094
+          }
+        },
+        {
+          "totalMs": 2701.778462999995,
+          "stages": {
+            "heightfield": 1250.2133839999879,
+            "landmass contours/components": 279.3895610000036,
+            "country partition/contours": 590.2014070000005,
+            "feature assembly": 0.4066010000096867,
+            "document validation/base64": 477.48202299998957,
+            "SVG serialization": 104.04926700000942
+          }
+        },
+        {
+          "totalMs": 2588.774424999996,
+          "stages": {
+            "heightfield": 1203.9240579999896,
+            "landmass contours/components": 239.9549040000129,
+            "country partition/contours": 574.6638469999889,
+            "feature assembly": 0.3880849999986822,
+            "document validation/base64": 466.0845440000121,
+            "SVG serialization": 103.7279559999879
+          }
+        }
+      ],
+      "summary": {
+        "total": {
+          "medianMs": 2722.5506160000004,
+          "p95Ms": 2981.855994999991,
+          "maxMs": 2981.855994999991
+        },
+        "stages": {
+          "heightfield": {
+            "medianMs": 1273.689372000008,
+            "p95Ms": 1300.9569360000023,
+            "maxMs": 1300.9569360000023
+          },
+          "landmass contours/components": {
+            "medianMs": 265.5163679999969,
+            "p95Ms": 419.56414999999106,
+            "maxMs": 419.56414999999106
+          },
+          "country partition/contours": {
+            "medianMs": 590.2014070000005,
+            "p95Ms": 773.25030900001,
+            "maxMs": 773.25030900001
+          },
+          "feature assembly": {
+            "medianMs": 0.4066010000096867,
+            "p95Ms": 0.5164419999928214,
+            "maxMs": 0.5164419999928214
+          },
+          "document validation/base64": {
+            "medianMs": 480.1606249999895,
+            "p95Ms": 552.8228090000048,
+            "maxMs": 552.8228090000048
+          },
+          "SVG serialization": {
+            "medianMs": 109.39286300000094,
+            "p95Ms": 120.87203600000066,
+            "maxMs": 120.87203600000066
+          }
+        }
+      }
+    }
+  ]
+}

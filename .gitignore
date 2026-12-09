@@ -40,3 +40,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Supabase CLI connection/cache metadata
+supabase/.temp/
+# Local browser profiles and test output
+playwright-report/
+test-results/

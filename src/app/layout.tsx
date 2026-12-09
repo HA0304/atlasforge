@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AtlasForge — Fictional Map Editor",
-  description: "Create, generate, and edit fictional worlds as vector maps.",
+  title: "AtlasForge — Developer Studio & World Sandbox",
+  description: "Validate and edit geographic datasets, or generate fictional worlds, with a shared vector workspace.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

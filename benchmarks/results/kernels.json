@@ -1,0 +1,551 @@
+{
+  "environment": {
+    "at": "2026-12-05T10:53:47.602Z",
+    "node": "v24.17.0",
+    "platform": "linux",
+    "release": "6.18.33.1-microsoft-standard-WSL2",
+    "cpu": "AMD Ryzen 7 5700U with Radeon Graphics",
+    "logicalCpus": 16,
+    "totalMemoryBytes": 7973015552,
+    "commit": "a8d84999343ba7f13a09bf7de0af174145be48f7",
+    "sourceSha256": "b00ed97cf66e4416b1c7e23db7ef5e72dd99dab0eb78a85c1fe24175521b53bd",
+    "workingTree": "Source fingerprint records the measured working tree; HEAD alone may not contain pending changes."
+  },
+  "method": {
+    "runs": 7,
+    "warmups": 2,
+    "clock": "performance.now",
+    "gcOutsideTiming": true,
+    "memory": "before/after process samples; maxRSS is process lifetime peak, not per-operation allocation",
+    "validation10000": "schema kernel only; interactive feature cap remains 2000",
+    "baseline": null,
+    "speedups": null
+  },
+  "results": [
+    {
+      "name": "schema-validation",
+      "count": 100,
+      "samples": [
+        {
+          "ms": 0.7902280000000701,
+          "heapUsedBefore": 21788936,
+          "heapUsedAfter": 22225680,
+          "rssBefore": 185606144,
+          "rssAfter": 185606144,
+          "processPeakRssBytes": 185606144,
+          "bytes": null
+        },
+        {
+          "ms": 0.5771780000000035,
+          "heapUsedBefore": 21618336,
+          "heapUsedAfter": 21847048,
+          "rssBefore": 185606144,
+          "rssAfter": 185606144,
+          "processPeakRssBytes": 185606144,
+          "bytes": null
+        },
+        {
+          "ms": 0.6252220000001216,
+          "heapUsedBefore": 21618288,
+          "heapUsedAfter": 21847000,
+          "rssBefore": 185606144,
+          "rssAfter": 185606144,
+          "processPeakRssBytes": 185606144,
+          "bytes": null
+        },
+        {
+          "ms": 0.6971100000000661,
+          "heapUsedBefore": 21601816,
+          "heapUsedAfter": 21830688,
+          "rssBefore": 185606144,
+          "rssAfter": 185606144,
+          "processPeakRssBytes": 185606144,
+          "bytes": null
+        },
+        {
+          "ms": 0.7067580000000362,
+          "heapUsedBefore": 21556128,
+          "heapUsedAfter": 21785120,
+          "rssBefore": 185606144,
+          "rssAfter": 185606144,
+          "processPeakRssBytes": 185606144,
+          "bytes": null
+        },
+        {
+          "ms": 0.6093299999999999,
+          "heapUsedBefore": 21579080,
+          "heapUsedAfter": 21804800,
+          "rssBefore": 185606144,
+          "rssAfter": 185606144,
+          "processPeakRssBytes": 185606144,
+          "bytes": null
+        },
+        {
+          "ms": 0.5127749999999196,
+          "heapUsedBefore": 21579096,
+          "heapUsedAfter": 21804312,
+          "rssBefore": 185606144,
+          "rssAfter": 185606144,
+          "processPeakRssBytes": 185606144,
+          "bytes": null
+        }
+      ],
+      "summary": {
+        "medianMs": 0.6252220000001216,
+        "p95Ms": 0.7902280000000701,
+        "minMs": 0.5127749999999196,
+        "maxMs": 0.7902280000000701
+      }
+    },
+    {
+      "name": "schema-validation",
+      "count": 1000,
+      "samples": [
+        {
+          "ms": 4.174508999999944,
+          "heapUsedBefore": 21956120,
+          "heapUsedAfter": 24180096,
+          "rssBefore": 185737216,
+          "rssAfter": 185737216,
+          "processPeakRssBytes": 185737216,
+          "bytes": null
+        },
+        {
+          "ms": 4.124974999999949,
+          "heapUsedBefore": 22294632,
+          "heapUsedAfter": 24496752,
+          "rssBefore": 185999360,
+          "rssAfter": 185999360,
+          "processPeakRssBytes": 185999360,
+          "bytes": null
+        },
+        {
+          "ms": 4.46663999999987,
+          "heapUsedBefore": 22296048,
+          "heapUsedAfter": 24481320,
+          "rssBefore": 185999360,
+          "rssAfter": 185999360,
+          "processPeakRssBytes": 185999360,
+          "bytes": null
+        },
+        {
+          "ms": 3.9958560000000034,
+          "heapUsedBefore": 22296224,
+          "heapUsedAfter": 24476112,
+          "rssBefore": 185999360,
+          "rssAfter": 185999360,
+          "processPeakRssBytes": 185999360,
+          "bytes": null
+        },
+        {
+          "ms": 4.1909310000000914,
+          "heapUsedBefore": 22296856,
+          "heapUsedAfter": 24476744,
+          "rssBefore": 186130432,
+          "rssAfter": 186130432,
+          "processPeakRssBytes": 186130432,
+          "bytes": null
+        },
+        {
+          "ms": 4.708155000000033,
+          "heapUsedBefore": 22297032,
+          "heapUsedAfter": 24482576,
+          "rssBefore": 186130432,
+          "rssAfter": 186130432,
+          "processPeakRssBytes": 186130432,
+          "bytes": null
+        },
+        {
+          "ms": 4.00558500000011,
+          "heapUsedBefore": 22297352,
+          "heapUsedAfter": 24477240,
+          "rssBefore": 186130432,
+          "rssAfter": 186130432,
+          "processPeakRssBytes": 186130432,
+          "bytes": null
+        }
+      ],
+      "summary": {
+        "medianMs": 4.174508999999944,
+        "p95Ms": 4.708155000000033,
+        "minMs": 3.9958560000000034,
+        "maxMs": 4.708155000000033
+      }
+    },
+    {
+      "name": "schema-validation",
+      "count": 10000,
+      "samples": [
+        {
+          "ms": 32.637257999999974,
+          "heapUsedBefore": 25773984,
+          "heapUsedAfter": 42854792,
+          "rssBefore": 195686400,
+          "rssAfter": 196866048,
+          "processPeakRssBytes": 196866048,
+          "bytes": null
+        },
+        {
+          "ms": 30.42224299999998,
+          "heapUsedBefore": 29120208,
+          "heapUsedAfter": 46129592,
+          "rssBefore": 198569984,
+          "rssAfter": 199749632,
+          "processPeakRssBytes": 199749632,
+          "bytes": null
+        },
+        {
+          "ms": 27.748455999999805,
+          "heapUsedBefore": 29135472,
+          "heapUsedAfter": 46122888,
+          "rssBefore": 198705152,
+          "rssAfter": 199884800,
+          "processPeakRssBytes": 199884800,
+          "bytes": null
+        },
+        {
+          "ms": 25.817726999999877,
+          "heapUsedBefore": 29135696,
+          "heapUsedAfter": 46180496,
+          "rssBefore": 198721536,
+          "rssAfter": 199901184,
+          "processPeakRssBytes": 199901184,
+          "bytes": null
+        },
+        {
+          "ms": 26.27193999999986,
+          "heapUsedBefore": 29135872,
+          "heapUsedAfter": 46225464,
+          "rssBefore": 198721536,
+          "rssAfter": 200425472,
+          "processPeakRssBytes": 200425472,
+          "bytes": null
+        },
+        {
+          "ms": 29.870253000000048,
+          "heapUsedBefore": 29137680,
+          "heapUsedAfter": 46234416,
+          "rssBefore": 199311360,
+          "rssAfter": 200491008,
+          "processPeakRssBytes": 200491008,
+          "bytes": null
+        },
+        {
+          "ms": 31.766034000000218,
+          "heapUsedBefore": 29122328,
+          "heapUsedAfter": 46109896,
+          "rssBefore": 199311360,
+          "rssAfter": 200491008,
+          "processPeakRssBytes": 200491008,
+          "bytes": null
+        }
+      ],
+      "summary": {
+        "medianMs": 29.870253000000048,
+        "p95Ms": 32.637257999999974,
+        "minMs": 25.817726999999877,
+        "maxMs": 32.637257999999974
+      }
+    },
+    {
+      "name": "geojson-import",
+      "count": 100,
+      "samples": [
+        {
+          "ms": 7.261429000000135,
+          "heapUsedBefore": 25759536,
+          "heapUsedAfter": 28631664,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": null
+        },
+        {
+          "ms": 6.978986999999961,
+          "heapUsedBefore": 25832968,
+          "heapUsedAfter": 28791832,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": null
+        },
+        {
+          "ms": 8.168902999999773,
+          "heapUsedBefore": 25854216,
+          "heapUsedAfter": 28829416,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": null
+        },
+        {
+          "ms": 7.950354000000061,
+          "heapUsedBefore": 25826320,
+          "heapUsedAfter": 28651280,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": null
+        },
+        {
+          "ms": 7.620089000000007,
+          "heapUsedBefore": 25827096,
+          "heapUsedAfter": 28654248,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": null
+        },
+        {
+          "ms": 7.840682000000015,
+          "heapUsedBefore": 25834536,
+          "heapUsedAfter": 28678088,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": null
+        },
+        {
+          "ms": 7.840050999999676,
+          "heapUsedBefore": 25859128,
+          "heapUsedAfter": 28681624,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": null
+        }
+      ],
+      "summary": {
+        "medianMs": 7.840050999999676,
+        "p95Ms": 8.168902999999773,
+        "minMs": 6.978986999999961,
+        "maxMs": 8.168902999999773
+      }
+    },
+    {
+      "name": "geojson-export",
+      "count": 100,
+      "samples": [
+        {
+          "ms": 2.907325000000128,
+          "heapUsedBefore": 21883632,
+          "heapUsedAfter": 23195144,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": 21015
+        },
+        {
+          "ms": 3.1091929999997774,
+          "heapUsedBefore": 21884632,
+          "heapUsedAfter": 23194576,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": 21015
+        },
+        {
+          "ms": 4.638901999999689,
+          "heapUsedBefore": 21884840,
+          "heapUsedAfter": 23222232,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": 21015
+        },
+        {
+          "ms": 3.8152689999997165,
+          "heapUsedBefore": 21894288,
+          "heapUsedAfter": 23201600,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": 21015
+        },
+        {
+          "ms": 3.6314259999999194,
+          "heapUsedBefore": 21895120,
+          "heapUsedAfter": 23202936,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": 21015
+        },
+        {
+          "ms": 2.8136960000001636,
+          "heapUsedBefore": 21895784,
+          "heapUsedAfter": 23121936,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": 21015
+        },
+        {
+          "ms": 2.7341819999996915,
+          "heapUsedBefore": 21897376,
+          "heapUsedAfter": 23119864,
+          "rssBefore": 210538496,
+          "rssAfter": 210538496,
+          "processPeakRssBytes": 213450752,
+          "bytes": 21015
+        }
+      ],
+      "summary": {
+        "medianMs": 3.1091929999997774,
+        "p95Ms": 4.638901999999689,
+        "minMs": 2.7341819999996915,
+        "maxMs": 4.638901999999689
+      }
+    },
+    {
+      "name": "geojson-import",
+      "count": 1000,
+      "samples": [
+        {
+          "ms": 47.72607500000004,
+          "heapUsedBefore": 23814752,
+          "heapUsedAfter": 45841872,
+          "rssBefore": 236449792,
+          "rssAfter": 237367296,
+          "processPeakRssBytes": 237367296,
+          "bytes": null
+        },
+        {
+          "ms": 49.52988000000005,
+          "heapUsedBefore": 24323168,
+          "heapUsedAfter": 47540928,
+          "rssBefore": 236818432,
+          "rssAfter": 237342720,
+          "processPeakRssBytes": 237367296,
+          "bytes": null
+        },
+        {
+          "ms": 50.089114999999765,
+          "heapUsedBefore": 24323408,
+          "heapUsedAfter": 47415472,
+          "rssBefore": 236818432,
+          "rssAfter": 237342720,
+          "processPeakRssBytes": 237367296,
+          "bytes": null
+        },
+        {
+          "ms": 61.63140799999974,
+          "heapUsedBefore": 24345400,
+          "heapUsedAfter": 49678640,
+          "rssBefore": 236818432,
+          "rssAfter": 237604864,
+          "processPeakRssBytes": 237604864,
+          "bytes": null
+        },
+        {
+          "ms": 60.65848900000037,
+          "heapUsedBefore": 24387072,
+          "heapUsedAfter": 48720000,
+          "rssBefore": 237080576,
+          "rssAfter": 237604864,
+          "processPeakRssBytes": 237604864,
+          "bytes": null
+        },
+        {
+          "ms": 53.14517500000011,
+          "heapUsedBefore": 24344912,
+          "heapUsedAfter": 48862144,
+          "rssBefore": 237080576,
+          "rssAfter": 237604864,
+          "processPeakRssBytes": 237604864,
+          "bytes": null
+        },
+        {
+          "ms": 65.78512699999965,
+          "heapUsedBefore": 24318704,
+          "heapUsedAfter": 49286456,
+          "rssBefore": 237080576,
+          "rssAfter": 237604864,
+          "processPeakRssBytes": 237604864,
+          "bytes": null
+        }
+      ],
+      "summary": {
+        "medianMs": 53.14517500000011,
+        "p95Ms": 65.78512699999965,
+        "minMs": 47.72607500000004,
+        "maxMs": 65.78512699999965
+      }
+    },
+    {
+      "name": "geojson-export",
+      "count": 1000,
+      "samples": [
+        {
+          "ms": 27.03918300000032,
+          "heapUsedBefore": 22711856,
+          "heapUsedAfter": 33543080,
+          "rssBefore": 237080576,
+          "rssAfter": 237211648,
+          "processPeakRssBytes": 237604864,
+          "bytes": 229035
+        },
+        {
+          "ms": 24.225359000000026,
+          "heapUsedBefore": 22941144,
+          "heapUsedAfter": 33768968,
+          "rssBefore": 237211648,
+          "rssAfter": 237473792,
+          "processPeakRssBytes": 237604864,
+          "bytes": 229035
+        },
+        {
+          "ms": 25.510757999999896,
+          "heapUsedBefore": 22899520,
+          "heapUsedAfter": 33651840,
+          "rssBefore": 237309952,
+          "rssAfter": 237441024,
+          "processPeakRssBytes": 237604864,
+          "bytes": 229035
+        },
+        {
+          "ms": 24.635115999999925,
+          "heapUsedBefore": 22899696,
+          "heapUsedAfter": 33652808,
+          "rssBefore": 237309952,
+          "rssAfter": 237441024,
+          "processPeakRssBytes": 237604864,
+          "bytes": 229035
+        },
+        {
+          "ms": 25.049241000000166,
+          "heapUsedBefore": 22900016,
+          "heapUsedAfter": 33719856,
+          "rssBefore": 237309952,
+          "rssAfter": 237572096,
+          "processPeakRssBytes": 237604864,
+          "bytes": 229035
+        },
+        {
+          "ms": 26.514756000000034,
+          "heapUsedBefore": 22911848,
+          "heapUsedAfter": 33599720,
+          "rssBefore": 237441024,
+          "rssAfter": 237572096,
+          "processPeakRssBytes": 237604864,
+          "bytes": 229035
+        },
+        {
+          "ms": 26.038151000000198,
+          "heapUsedBefore": 22887992,
+          "heapUsedAfter": 33629064,
+          "rssBefore": 237441024,
+          "rssAfter": 237572096,
+          "processPeakRssBytes": 237604864,
+          "bytes": 229035
+        }
+      ],
+      "summary": {
+        "medianMs": 25.510757999999896,
+        "p95Ms": 27.03918300000032,
+        "minMs": 24.225359000000026,
+        "maxMs": 27.03918300000032
+      }
+    }
+  ]
+}

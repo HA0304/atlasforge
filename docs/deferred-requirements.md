@@ -14,7 +14,7 @@ This extends, never deletes, the December 4 disposition in `architecture-decisio
 | Full visual geometry/raster diff, automatic merge, collaboration | Deferred; retain immutable commits, ID-based diff and working-copy restore. |
 | Canvas/WebGL replacement, advanced hydrology and economic/climate simulation | Deferred as already approved; SVG/Worker preserved. |
 | Prior oval-quality restriction | Separate completed work remains intact (`docs/generation-profile.md`, macro geography tests); no further generation redesign in this release task. |
-| Whole UI rollout | Gated on actual browser screenshot and human approval; isolated representative screen allowed now. |
+| Whole UI rollout | Human approval received; shared Studio/Sandbox shell and mode refinements implemented locally. Hosted rollout still requires release checks and deployment approval. |
 | Production provisioning, provider billing/limits, retention/deletion, region and backup ownership | Unresolved operator decisions; release gates, not invented defaults or deferred security. |
 
 Original requirements remain in their source files. Release notes must list actual passing scope and explicit residual blockers; calendar pressure never converts an incomplete retained requirement into COMPLETE.

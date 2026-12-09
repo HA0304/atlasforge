@@ -1,0 +1,9 @@
+.git
+.env*
+node_modules
+supabase/.temp
+benchmarks/results
+docs/screenshots
+test-results
+playwright-report
+atlasforge_architecture_starter

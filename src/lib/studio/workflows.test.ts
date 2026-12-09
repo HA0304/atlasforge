@@ -31,3 +31,13 @@ describe('deterministic Studio workflows', () => {
     expect(() => validateQueryResult({ version: 1, op: 'count', ids: ['foreign'], count: 1, diagnostics: [] }, doc, { version: 1, op: 'count' })).toThrow();
   });
 });
+
+it('evaluates allowlisted property filters and rejects unknown properties/operators',()=>{
+ const doc=syntheticDataset(42,12);
+ const query={version:1,op:'count',where:{property:'category',operator:'eq',value:'park'}};
+ expect(evaluateQuery(query,doc).count).toBe(4);
+ const numeric=evaluateQuery({version:1,op:'select',where:{property:'score',operator:'gte',value:50}},doc);
+ expect(numeric.ids).toEqual(doc.dataset!.features.filter(f=>Number(f.properties?.score)>=50).map(f=>f.id));
+ expect(()=>evaluateQuery({...query,where:{property:'missing',operator:'eq',value:1}},doc)).toThrow(/Unknown property/);
+ expect(()=>validateQuery({...query,where:{property:'score',operator:'eval',value:'javascript'}})).toThrow();
+});

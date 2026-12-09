@@ -1,0 +1,47 @@
+{
+  "origin": "https://atlasforge-lac.vercel.app",
+  "status": "passed",
+  "requireCloud": true,
+  "checks": [
+    {
+      "path": "/studio",
+      "status": 200,
+      "ms": 1108
+    },
+    {
+      "path": "/sandbox",
+      "status": 200,
+      "ms": 735
+    },
+    {
+      "path": "/api/health",
+      "status": 200,
+      "ms": 756
+    },
+    {
+      "path": "/api/maps",
+      "status": 401,
+      "ms": 921
+    },
+    {
+      "path": "/api/auth",
+      "status": 403,
+      "ms": 255
+    },
+    {
+      "path": "/api/auth",
+      "status": 200,
+      "ms": 315
+    },
+    {
+      "path": "/api/spatial-query",
+      "status": 400,
+      "ms": 227
+    }
+  ],
+  "limitations": [
+    "No OAuth user session supplied; authenticated save/history must be checked separately."
+  ],
+  "deploymentCommit": "4ad01e8aa8e588ec10eefa55b4e87ff6afcedfe6",
+  "deploymentId": "dpl_siqD6WTrChBE7MtPpUshtrcKR5cN"
+}
