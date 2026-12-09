@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 const require=createRequire('/home/hassan_amir/Projects/atlasforge/package.json');
 const {chromium}=require('@playwright/test');
 const axeSrc=readFileSync('/tmp/claude-1000/-home-hassan-amir-Projects-atlasforge/3c14011c-6702-43a0-804f-4b55118b6a7a/scratchpad/axe/node_modules/axe-core/axe.min.js','utf8');
