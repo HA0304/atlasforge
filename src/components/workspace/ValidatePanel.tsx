@@ -7,6 +7,15 @@ import ui from './ui.module.css';
 export function ValidatePanel() {
   const ws = useWorkspace();
   const { report } = ws;
+  if (!ws.advanced) return <section className={ui.section} aria-label="Map issues">
+    <h3 className={ui.sectionTitle}>Map issues <span className={ui.count}>{report.diagnosticCount}</span></h3>
+    {report.diagnostics.length === 0
+      ? <p className={`${ui.state} ${ui.ok}`}><Icon name="check" /> No problems found.</p>
+      : <div className={ui.stack}>
+        <p className={ui.hint}>Choose an item to see it on the map.</p>
+        {report.diagnostics.map((d, i) => <button key={i} className={ui.rowButton} onClick={() => ws.selectFeature(d.featureId, { reveal: true })}>{d.message}</button>)}
+      </div>}
+  </section>;
   return <>
     <section className={ui.section} aria-label="Spatial QA">
       <h3 className={ui.sectionTitle}>Spatial QA</h3>

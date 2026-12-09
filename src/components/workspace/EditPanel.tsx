@@ -1,5 +1,4 @@
 'use client';
-import { Fragment } from 'react';
 import { featureIsEditable } from '@/lib/map/layers';
 import { useWorkspace } from './WorkspaceContext';
 import { ColorField } from './ColorField';
@@ -7,28 +6,26 @@ import { featureLabel } from './featureBounds';
 import { Icon } from './icons';
 import ui from './ui.module.css';
 
-const shortcuts: [string, string][] = [['V', 'Select'], ['H', 'Pan'], ['P', 'Polygon'], ['Space + drag', 'Pan from any tool'], ['Enter', 'Finish polygon'], ['Backspace', 'Remove last vertex'], ['Esc', 'Cancel drawing'], ['Ctrl/⌘ Z', 'Undo']];
-
 export function EditPanel() {
   const ws = useWorkspace();
   const { selected, doc, view, advanced, drawing, tool } = ws;
   const editable = selected ? featureIsEditable(view, selected.id) : false;
   return <>
     {tool === 'draw' && <section className={ui.section} aria-label="Drawing">
-      <h3 className={ui.sectionTitle}>Drawing polygon <span className={ui.count}>{drawing.length} vertices</span></h3>
+      <h3 className={ui.sectionTitle}>Drawing polygon{advanced && <span className={ui.count}>{drawing.length} vertices</span>}</h3>
       <div className={ui.stack}>
-        <p className={ui.hint}>Click to add vertices inside the sheet. Click the first vertex, press Enter or double-click to close.</p>
+        <p className={ui.hint}>Click the map to place points, then finish the shape.</p>
         <div className={ui.row}>
-          <button className={ui.btnPrimary} disabled={drawing.length < 3} onClick={ws.finishPolygon}>Finish polygon</button>
-          <button className={ui.btn} disabled={!drawing.length} onClick={ws.removeLastVertex}>Remove last</button>
-          <button className={ui.btn} onClick={ws.cancelInteraction}>Cancel</button>
+          <button className={ui.btnPrimary} disabled={drawing.length < 3} title="Finish polygon (Enter)" aria-keyshortcuts="Enter" onClick={ws.finishPolygon}>Finish polygon</button>
+          <button className={ui.btn} disabled={!drawing.length} title="Remove last point (Backspace)" aria-keyshortcuts="Backspace" onClick={ws.removeLastVertex}>Remove last</button>
+          <button className={ui.btn} title="Cancel drawing (Esc)" aria-keyshortcuts="Escape" onClick={ws.cancelInteraction}>Cancel</button>
         </div>
-        {drawing.length < 3 && <p className={ui.hint}>A polygon needs at least 3 vertices.</p>}
+        {drawing.length < 3 && <p className={ui.hint}>A shape needs at least 3 points.</p>}
       </div>
     </section>}
     {selected
       ? <section className={ui.section} aria-label="Selected feature">
-        <h3 className={ui.sectionTitle}>{selected.kind} <span className={`${ui.chip}`}>{selected.kind === 'polygon' ? `${selected.points.length} vertices` : 'point'}</span></h3>
+        <h3 className={ui.sectionTitle}>{advanced ? selected.kind : selected.kind === 'polygon' ? 'Region' : selected.kind === 'label' ? 'Label' : 'Settlement'} {advanced && <span className={`${ui.chip}`}>{selected.kind === 'polygon' ? `${selected.points.length} vertices` : 'point'}</span>}</h3>
         <div className={ui.stack}>
           <label className={ui.field}><span>Name</span>
             <input className={ui.input} key={selected.id + featureLabel(selected)} defaultValue={featureLabel(selected)} disabled={!editable}
@@ -58,19 +55,12 @@ export function EditPanel() {
             <button className={ui.btn} onClick={() => ws.revealFeature(selected.id)}><Icon name="fit" /> Zoom to feature</button>
             <button className={ui.btnDanger} disabled={!editable} onClick={() => ws.deleteFeature(selected.id)}><Icon name="trash" /> Delete</button>
           </div>
-          <p className={ui.hint}>Drag to move, drag a vertex to reshape. Each gesture is one undo step.</p>
+          <p className={ui.hint}>Drag to move{advanced ? ', drag a vertex to reshape' : ''}. Each gesture is one undo step.</p>
         </div>
       </section>
       : <section className={ui.section} aria-label="No selection">
         <h3 className={ui.sectionTitle}>Properties</h3>
-        <p className={ui.hint}>Nothing selected. Click a feature on the map, press <kbd className={ui.kbd}>Tab</kbd> to move between features, or pick a row in Objects.</p>
+        <p className={ui.hint}>Nothing selected. Click a feature on the map, move between features with Tab, or pick a row in Objects.</p>
       </section>}
-    <section className={ui.section} aria-label="Keyboard shortcuts">
-      <h3 className={ui.sectionTitle}>Shortcuts</h3>
-      <dl className={ui.kv}>
-        {shortcuts.map(([key, label]) => <Fragment key={key}><dt><kbd className={ui.kbd}>{key}</kbd></dt><dd style={{ fontFamily: 'var(--font-ui)' }}>{label}</dd></Fragment>)}
-        {ws.workspace === 'sandbox' && <><dt><kbd className={ui.kbd}>T / S</kbd></dt><dd style={{ fontFamily: 'var(--font-ui)' }}>Label / settlement</dd></>}
-      </dl>
-    </section>
   </>;
 }

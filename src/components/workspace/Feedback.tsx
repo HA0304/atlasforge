@@ -42,9 +42,9 @@ export function EmptyState() {
       <div className={ui.stack}>
         <button className={ui.btnPrimary} onClick={() => ws.openImport()}><Icon name="import" /> Import GeoJSON or JSON</button>
         {studio
-          ? <button className={ui.btn} onClick={() => { ws.setCategory('Generate'); ws.setPanelOpen(true); }}><Icon name="generate" /> Generate sample dataset…</button>
+          ? <button className={ui.btn} onClick={() => ws.openCategory('Generate')}><Icon name="generate" /> Generate sample dataset…</button>
           : <>
-            <button className={ui.btn} onClick={() => { ws.setCategory('Generate'); ws.setPanelOpen(true); }}><Icon name="generate" /> Generate a world…</button>
+            <button className={ui.btn} onClick={() => ws.openCategory('Generate')}><Icon name="generate" /> Generate a world…</button>
             <button className={ui.btn} onClick={() => void ws.openSample()}><Icon name="data" /> Open sample world</button>
           </>}
         <button className={ui.btn} onClick={() => ws.setTool('draw')}><Icon name="polygon" /> Draw a polygon</button>

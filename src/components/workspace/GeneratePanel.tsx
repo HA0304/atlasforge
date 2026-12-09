@@ -13,7 +13,7 @@ export function GeneratePanel() {
         <label className={ui.field}><span>Seed</span><input className={`${ui.input} ${ui.mono}`} type="number" value={ws.seed} min={0} max={4294967295} onChange={e => ws.setSeed(Number(e.target.value))} /></label>
         <label className={ui.field}><span>Feature count (1–500)</span><input className={`${ui.input} ${ui.mono}`} type="number" value={ws.count} min={1} max={500} onChange={e => ws.setCount(Number(e.target.value))} /></label>
         <button className={ui.btnPrimary} onClick={() => void ws.generateSynthetic()}>Generate dataset</button>
-        <a href="/sandbox">Open procedural World Sandbox</a>
+        <a href="/sandbox">Open procedural World Studio</a>
       </div>
     </section>}
     {ws.workspace === 'sandbox' && <section className={ui.section} aria-label="Procedural world" hidden={ws.category !== 'Generate'}>

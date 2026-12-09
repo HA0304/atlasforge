@@ -219,7 +219,16 @@
 @media (min-width: 901px) {
   .root[data-skin='aero'] .titleInput { width: min(22ch, 15vw); }
 }
-@media (min-width: 901px) and (max-width: 1600px) {
+@media (min-width: 901px) and (max-width: 1280px) {
   /* Meridian Glass shares one row between identity and document bars; short workspace names keep the title block unclipped. */
   .root[data-skin='aero'] .long { display: none; }
 }
+
+/* Collapsible rail (desktop). Labels fold away; names move to tooltips and accessible names. */
+.rail .railToggle { min-height: 28px; margin-top: 6px; opacity: 0.8; }
+.rail .railToggle:hover { opacity: 1; }
+.rail[data-collapsed='true'] .railLabel { display: none; }
+.rail[data-collapsed='true'] button { min-height: 40px; min-width: 40px; }
+.rail[data-collapsed='true'] .badge { top: 2px; right: 2px; }
+@media (min-width: 901px) { .root[data-skin='aero'] .body { grid-template-columns: auto minmax(0, 1fr) auto; } .rail .spacer { flex: 0 0 4px; } }
+@media (max-width: 900px) { .rail .railToggle, .rail .spacer { display: none; } }

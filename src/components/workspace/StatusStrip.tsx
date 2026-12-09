@@ -24,10 +24,10 @@ export function StatusStrip() {
     else extent = `${Math.round(b.x - a.x)} × ${Math.round(b.y - a.y)} units`;
   }
   const saveState = ws.localSaved ? 'saved' : 'unsaved';
-  return <footer className={styles.statusbar} aria-label="Status">
-    <span className={`${styles.mono} ${styles.coord}`} aria-label="Cursor position" title={box ? 'Cursor position, CRS84 longitude/latitude' : 'Cursor position in document units'}>{coords}</span>
-    {extent && <span className={`${styles.mono} ${styles.hideNarrow}`} title="Visible extent">view {extent}</span>}
-    <span className={`${styles.item} ${styles.hideNarrow}`}>{box ? 'CRS84' : 'Document space'}</span>
+  return <footer className={styles.statusbar} data-float="bottom" aria-label="Status">
+    {ws.advanced && <span className={`${styles.mono} ${styles.coord}`} aria-label="Cursor position" title={box ? 'Cursor position, CRS84 longitude/latitude' : 'Cursor position in document units'}>{coords}</span>}
+    {ws.advanced && extent && <span className={`${styles.mono} ${styles.hideNarrow}`} title="Visible extent">view {extent}</span>}
+    {ws.advanced && <span className={`${styles.item} ${styles.hideNarrow}`}>{box ? 'CRS84' : 'Document space'}</span>}
     <span className={`${styles.item} ${styles.hideNarrow}`}>{selected ? `Selected: ${featureLabel(selected)}` : 'No selection'}</span>
     <span className={styles.message} role="status">{ws.status}</span>
     <span className={styles.item}><span className={styles.dot} data-state={saveState} aria-hidden="true" />{ws.localSaved ? 'Saved locally' : 'Unsaved changes'}</span>

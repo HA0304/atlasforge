@@ -7,8 +7,6 @@ import type { TrayTab } from './useWorkspaceController';
 import ui from './ui.module.css';
 import styles from './workspace.module.css';
 
-const tabs: TrayTab[] = ['Attributes', 'QA'];
-
 function QaList() {
   const ws = useWorkspace();
   const { report } = ws;
@@ -28,9 +26,12 @@ function QaList() {
 
 export function Tray() {
   const ws = useWorkspace();
-  const { trayOpen, tray, report, advanced } = ws;
+  const { trayOpen, report, advanced } = ws;
+  // Simple mode has a single, plain Objects list; QA diagnostics live in the Issues panel.
+  const tabs: TrayTab[] = advanced ? ['Attributes', 'QA'] : ['Attributes'];
+  const tray: TrayTab = advanced ? ws.tray : 'Attributes';
   const label = (tab: TrayTab) => tab === 'Attributes' && !advanced ? 'Objects' : tab;
-  return <section className={styles.tray} aria-label="Dataset inspection" style={{ height: trayOpen ? ws.trayHeight : 36 }}>
+  return <section className={styles.tray} data-float="bottom" aria-label="Dataset inspection" style={{ height: trayOpen ? ws.trayHeight : 36 }}>
     {trayOpen && <Splitter orientation="horizontal" label="Resize table" value={ws.trayHeight} min={120} max={() => Math.round(window.innerHeight * 0.6)} onChange={ws.setTrayHeight} />}
     <div className={styles.trayTabs}>
       <div role="tablist" aria-label="Inspection views" style={{ display: 'contents' }}>

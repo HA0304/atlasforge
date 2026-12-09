@@ -47,28 +47,28 @@ export function TitleBars() {
   const { doc, workspace, theme } = ws;
   const nextTheme = theme === 'light' ? 'dark' : 'light';
   return <>
-    <header className={styles.bar1}>
+    <header className={styles.bar1} data-float="top">
       <a href="/studio" className={styles.brand} aria-label="AtlasForge home"><Mark /> <span>AtlasForge</span></a>
       <nav aria-label="Workspaces" className={styles.workspaces}>
-        <a href="/studio" aria-current={workspace === 'studio' ? 'page' : undefined}><span className={styles.long}>Developer </span>Studio</a>
-        <a href="/sandbox" aria-current={workspace === 'sandbox' ? 'page' : undefined}><span className={styles.long}>World </span>Sandbox</a>
+        <a href="/sandbox" aria-current={workspace === 'sandbox' ? 'page' : undefined}>World<span className={styles.long}> Studio</span></a>
+        <a href="/studio" aria-current={workspace === 'studio' ? 'page' : undefined}>Developer<span className={styles.long}> Studio</span></a>
       </nav>
       <span className={styles.spacer} />
       <div className={styles.segment} role="group" aria-label="Interface mode">
         {(['simple', 'advanced'] as const).map(mode => <button key={mode} aria-pressed={ws.interfaceMode === mode} onClick={() => ws.setMode(mode)}>{mode === 'simple' ? 'Simple' : 'Advanced'}</button>)}
       </div>
-      <button className={`${ui.iconBtn} ${styles.wideOnly}`} aria-label="Cloud maps and history" title="Cloud maps and history" onClick={() => { ws.setCategory('History'); ws.setPanelOpen(true); }}><Icon name="cloud" /></button>
+      <button className={`${ui.iconBtn} ${styles.wideOnly}`} aria-label="Cloud maps and history" title="Cloud maps and history" onClick={() => ws.openCategory('History')}><Icon name="cloud" /></button>
       <button className={ui.iconBtn} aria-label={`Switch to ${nextTheme} theme`} title={`Switch to ${nextTheme} theme`} onClick={() => ws.setTheme(nextTheme)}><Icon name={theme === 'light' ? 'moon' : 'sun'} /></button>
     </header>
-    <div className={styles.bar2} role="group" aria-label="Document">
+    <div className={styles.bar2} data-float="top" role="group" aria-label="Document">
       <div className={styles.title}>
         <input key={doc.name} className={styles.titleInput} aria-label="Document name" defaultValue={doc.name}
           onBlur={e => { const value = e.target.value.trim(); if (value && value !== doc.name) ws.commit({ ...doc, name: value }); else e.target.value = doc.name; }}
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = doc.name; e.currentTarget.blur(); } }} />
       </div>
       <div className={styles.meta}>
-        <span className={`${ui.chip} ${doc.dataset ? ui.chipAccent : ''}`} title={doc.dataset ? 'Coordinate reference system' : 'Fictional document coordinates'}>{doc.dataset ? 'CRS84 · lon, lat' : `Document ${doc.width}×${doc.height}`}</span>
-        <span className={`${ui.chip} ${styles.optional}`}>{doc.features.length} features</span>
+        {ws.advanced && <span className={`${ui.chip} ${doc.dataset ? ui.chipAccent : ''}`} title={doc.dataset ? 'Coordinate reference system' : 'Fictional document coordinates'}>{doc.dataset ? 'CRS84 · lon, lat' : `Document ${doc.width}×${doc.height}`}</span>}
+        <span className={`${ui.chip} ${styles.optional}`}>{doc.features.length} {ws.advanced ? 'features' : 'objects'}</span>
         {ws.queryResult && ws.queryResult.op !== 'validate' && <span className={`${ui.chip} ${ui.chipFlag}`}>Query: {ws.queryResult.count} matches</span>}
       </div>
       <div className={styles.actions}>
@@ -78,7 +78,7 @@ export function TitleBars() {
         <button className={ui.btn} aria-label="Import" onClick={() => ws.openImport()}><Icon name="import" /> <span className={styles.btnLabel}>Import</span></button>
         <ExportMenu />
         <span className={styles.divider} aria-hidden="true" />
-        <button className={ui.iconBtn} aria-label={ws.panelOpen ? 'Hide panel' : 'Show panel'} title={ws.panelOpen ? 'Hide panel' : 'Show panel'} aria-controls="workspace-properties" aria-expanded={ws.panelOpen} onClick={() => ws.setPanelOpen(!ws.panelOpen)}><Icon name="panel" /></button>
+        <button className={ui.iconBtn} aria-label={ws.dockVisible ? 'Hide panel' : 'Show panel'} title={ws.dockVisible ? 'Hide panel' : 'Show panel'} aria-controls="workspace-properties" aria-expanded={ws.dockVisible} onClick={ws.toggleDock}><Icon name="panel" /></button>
       </div>
     </div>
   </>;

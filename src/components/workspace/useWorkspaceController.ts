@@ -53,12 +53,17 @@ export function useWorkspaceController(workspace: Workspace, preview: boolean) {
   const [tray, setTray] = useState<TrayTab>('Attributes');
   const [trayOpen, setTrayOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
+  const [railCollapsed, setRailCollapsedState] = useState(false);
+  // Simple mode shows object properties contextually; this remembers which selection the user dismissed them for.
+  const [propsClosedFor, setPropsClosedFor] = useState<string | null>(null);
   const [narrow, setNarrow] = useState(false);
   const [dockWidth, setDockWidthState] = useState(DOCK.initial);
   const [trayHeight, setTrayHeightState] = useState(TRAY.initial);
   const [theme, setThemeState] = useState<Theme>('light');
   const [interfaceMode, setInterfaceMode] = useState<InterfaceMode>('simple');
   const advanced = interfaceMode === 'advanced';
+  const advancedRef = useRef(advanced);
+  useEffect(() => { advancedRef.current = advanced; });
   const [onboardingDismissed, setOnboardingDismissed] = useState(true);
 
   // --- editing state ------------------------------------------------------------------------
@@ -114,6 +119,7 @@ export function useWorkspaceController(workspace: Workspace, preview: boolean) {
         const stored = localStorage.getItem('atlasforge-editor-theme');
         setThemeState(stored === 'dark' || stored === 'light' ? stored : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         setOnboardingDismissed(localStorage.getItem('atlasforge-onboarding-dismissed') === '1');
+        setRailCollapsedState(localStorage.getItem('atlasforge-rail-collapsed') === '1');
         setDockWidthState(Math.min(DOCK.max, Math.max(DOCK.min, readNumber('atlasforge-dock-width', DOCK.initial))));
         setTrayHeightState(Math.max(TRAY.min, readNumber('atlasforge-tray-height', TRAY.initial)));
       } catch { setOnboardingDismissed(false); /* Preferences never block editing. */ }
@@ -181,6 +187,7 @@ export function useWorkspaceController(workspace: Workspace, preview: boolean) {
     setInterfaceMode(mode);
     try { localStorage.setItem('atlasforge-editor-mode', mode); } catch { setStatus('Mode applied; preference could not be saved.'); }
   }, []);
+  const setRailCollapsed = useCallback((value: boolean) => { setRailCollapsedState(value); writeValue('atlasforge-rail-collapsed', value ? '1' : '0'); }, []);
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
     try { localStorage.setItem('atlasforge-editor-theme', next); } catch { setStatus('Theme applied; preference storage unavailable.'); }
@@ -253,7 +260,7 @@ export function useWorkspaceController(workspace: Workspace, preview: boolean) {
   }, []);
   const selectFeature = useCallback((id: string | null, options: { reveal?: boolean } = {}) => {
     setSelectedId(id);
-    if (id) { setCategory('Edit'); if (options.reveal) revealFeature(id); }
+    if (id) { if (advancedRef.current) setCategory('Edit'); if (options.reveal) revealFeature(id); }
   }, [revealFeature]);
 
   // --- imports ---------------------------------------------------------------------------------------------
@@ -334,7 +341,7 @@ export function useWorkspaceController(workspace: Workspace, preview: boolean) {
   }, [commit]);
 
   // --- map callbacks with stable identity (MapViewport is memoised) --------------------------------------------------------
-  const onSelectFeature = useStable((id: string | null) => { setSelectedId(id); if (id) setCategory('Edit'); });
+  const onSelectFeature = useStable((id: string | null) => { setSelectedId(id); if (id && advanced) setCategory('Edit'); });
   const onMoveFeature = useStable((id: string, delta: Point) => {
     const current = historyRef.current.present;
     if (!featureIsEditable(editorView(current), id)) return;
@@ -412,10 +419,24 @@ export function useWorkspaceController(workspace: Workspace, preview: boolean) {
   const rows = useMemo(() => queryResult && queryResult.op !== 'validate' ? doc.features.filter(f => queryResult.ids.includes(f.id)) : doc.features, [doc, queryResult]);
   const propertyKeys = useMemo(() => [...new Set(doc.dataset?.features.flatMap(f => Object.keys(f.properties ?? {})) ?? [])], [doc]);
 
+  // --- progressive disclosure: which dock content is visible --------------------------------------------------------------------
+  // Simple mode: object properties appear by themselves when something is selected or a polygon is being drawn (desktop),
+  // and the rail offers only what a world-builder needs. Advanced mode keeps the full rail and a manual Edit category.
+  const contextual = !advanced && (selected !== undefined || tool === 'draw');
+  const contextKey = selected ? selected.id : 'draw';
+  const showProperties = contextual && !narrow && propsClosedFor !== contextKey;
+  const visibleCategories = useMemo<readonly Category[]>(() => advanced ? categories : categories.filter(c =>
+    c === 'Data' || c === 'Generate' || c === 'History' || (c === 'Validate' && report.diagnosticCount > 0) || (c === 'Edit' && narrow && contextual)), [advanced, narrow, contextual, report.diagnosticCount]);
+  const activeCategory: Category = showProperties ? 'Edit' : visibleCategories.includes(category) ? category : 'Data';
+  const dockVisible = showProperties || panelOpen;
+  const openCategory = useCallback((next: Category) => { setCategory(next); setPanelOpen(true); setPropsClosedFor(contextKey); }, [contextKey]);
+  const closeDock = useCallback(() => { setPropsClosedFor(contextKey); setPanelOpen(false); }, [contextKey]);
+  const toggleDock = useCallback(() => { if (dockVisible) closeDock(); else { setPropsClosedFor(null); setPanelOpen(true); } }, [dockVisible, closeDock]);
+
   return {
     workspace, preview, capabilities,
     history, getDocument, doc, view, report, fullReport, invalidIds, highlightedIds, rows, propertyKeys,
-    category, setCategory, tray, setTray, trayOpen, setTrayOpen, panelOpen, setPanelOpen, narrow,
+    category, setCategory, activeCategory, visibleCategories, showProperties, dockVisible, openCategory, closeDock, toggleDock, railCollapsed, setRailCollapsed, tray, setTray, trayOpen, setTrayOpen, panelOpen, setPanelOpen, narrow,
     dockWidth, setDockWidth, trayHeight, setTrayHeight,
     theme, setTheme, interfaceMode, advanced, setMode,
     onboardingDismissed, dismissOnboarding,

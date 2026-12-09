@@ -2,7 +2,7 @@
 
 AtlasForge is a geospatial developer toolkit with a secondary fictional-world
 sandbox, built with Next.js, TypeScript, Tailwind CSS and native SVG rendering.
-Developer Studio (`/studio`) and World Sandbox (`/sandbox`) share editing,
+World Studio (`/sandbox`, the primary workspace) and Developer Studio (`/studio`) share editing,
 history and private cloud persistence. Target beta: December 12, 2026.
 
 Limited beta: **https://atlasforge-lac.vercel.app**. Live editor, export and security

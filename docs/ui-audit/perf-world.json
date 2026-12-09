@@ -1,0 +1,18 @@
+{
+  "n500": {
+    "features": 500,
+    "domNodes": 1237,
+    "svgNodes": 1021,
+    "wheelMedianMs": 16.7,
+    "wheelP95Ms": 17.6,
+    "mutationsPer20Wheels": 20
+  },
+  "n2000": {
+    "features": 2000,
+    "domNodes": 4243,
+    "svgNodes": 4021,
+    "wheelMedianMs": 25.3,
+    "wheelP95Ms": 30.3,
+    "mutationsPer20Wheels": 20
+  }
+}

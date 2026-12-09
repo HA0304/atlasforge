@@ -4,8 +4,7 @@ Plan of record: [`UI_ROADMAP.md`](UI_ROADMAP.md) · Evidence: [`docs/ui-audit/AU
 
 ## Current stage
 
-**Stage 2 — implementation of the UI roadmap: Milestone 1 (workspace shell + workflows) COMPLETE and verified (2026-12-09).**
-Next: Aero-inspired visual-identity exploration (prototypes + measurements, no redesign committed until approved) — see *Open questions*.
+**Stage 4 — World Studio and Simple-mode simplification: implemented for review on `feat/ui-world-studio` (2026-12-09), not adopted.** Meridian Glass light is the visual baseline; World Studio is primary; Simple mode uses progressive disclosure. Details: `docs/ui-audit/WORLD_STUDIO_SIMPLE_MODE.md`. Adoption (merge) waits for your review.
 
 ## Log
 

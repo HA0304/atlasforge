@@ -44,7 +44,7 @@ export function ObjectsTable() {
 
   const start = Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN);
   const end = Math.min(shown.length, Math.ceil((scrollTop + height) / ROW) + OVERSCAN);
-  const columns = 2 + propertyKeys.length + (advanced ? 1 : 0);
+  const columns = 2 + (advanced ? propertyKeys.length + 1 : 0);
   const toggle = (key: SortKey) => setSort(current => current?.key !== key ? { key, dir: 1 } : current.dir === 1 ? { key, dir: -1 } : null);
   const header = (key: SortKey, label: string) => {
     const active = sort?.key === key;
@@ -66,8 +66,8 @@ export function ObjectsTable() {
 
   return <>
     <div className={ui.row} style={{ padding: '6px 12px', borderBottom: '1px solid var(--rule)' }}>
-      <input className={`${ui.input} ${styles.filter}`} type="search" aria-label="Filter features" placeholder="Filter by name, kind or property" value={filter} onChange={e => setFilter(e.target.value)} />
-      <span className={`${ui.hint} ${ui.mono}`}>{shown.length === doc.features.length ? `${shown.length} features` : `${shown.length} of ${doc.features.length}`}</span>
+      <input className={`${ui.input} ${styles.filter}`} type="search" aria-label={advanced ? 'Filter features' : 'Filter objects'} placeholder={advanced ? 'Filter by name, kind or property' : 'Filter objects'} value={filter} onChange={e => setFilter(e.target.value)} />
+      <span className={`${ui.hint} ${ui.mono}`}>{shown.length === doc.features.length ? `${shown.length} ${advanced ? 'features' : 'objects'}` : `${shown.length} of ${doc.features.length}`}</span>
       {queryResult && queryResult.op !== 'validate' && <span className={`${ui.chip} ${ui.chipFlag}`}>Query result <button className={ui.link} onClick={ws.clearQuery}>Clear</button></span>}
     </div>
     <div ref={box} onScroll={e => setScrollTop(e.currentTarget.scrollTop)} style={{ flex: '1 1 auto', minHeight: 0, overflow: 'auto' }} data-objects-scroll>
@@ -76,7 +76,7 @@ export function ObjectsTable() {
         : shown.length === 0
           ? <div className={ui.empty}><strong>No matches</strong>No feature matches “{filter}”.</div>
           : <table className={styles.table} aria-rowcount={shown.length + 1}>
-            <thead><tr aria-rowindex={1}>{header('name', 'Feature')}{header('kind', 'Geometry')}{propertyKeys.map(k => header(`p:${k}`, k))}{advanced && header('identity', 'Identity')}</tr></thead>
+            <thead><tr aria-rowindex={1}>{header('name', advanced ? 'Feature' : 'Name')}{header('kind', advanced ? 'Geometry' : 'Type')}{advanced && propertyKeys.map(k => header(`p:${k}`, k))}{advanced && header('identity', 'Identity')}</tr></thead>
             <tbody>
               {start > 0 && <tr aria-hidden="true" style={{ height: start * ROW }}><td colSpan={columns} style={{ height: start * ROW, padding: 0, border: 0 }} /></tr>}
               {shown.slice(start, end).map((f, i) => {
@@ -84,7 +84,7 @@ export function ObjectsTable() {
                 return <tr key={f.id} data-row-id={f.id} aria-selected={selectedId === f.id} aria-rowindex={index + 2}>
                   <td><button onClick={() => ws.selectFeature(f.id, { reveal: true })} onKeyDown={e => onRowKey(e, index)}>{featureLabel(f)}</button></td>
                   <td>{f.kind}</td>
-                  {propertyKeys.map(k => <td key={k} className={ui.mono}>{typeof props?.[k] === 'object' ? JSON.stringify(props?.[k]) : String(props?.[k] ?? '—')}</td>)}
+                  {advanced && propertyKeys.map(k => <td key={k} className={ui.mono}>{typeof props?.[k] === 'object' ? JSON.stringify(props?.[k]) : String(props?.[k] ?? '—')}</td>)}
                   {advanced && <td className={ui.mono}>{f.id}</td>}
                 </tr>;
               })}

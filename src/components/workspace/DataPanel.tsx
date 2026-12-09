@@ -14,18 +14,22 @@ export function DataPanel() {
       <h3 className={ui.sectionTitle}>Getting started <button className={ui.link} onClick={ws.dismissOnboarding}>Dismiss</button></h3>
       <ol className={ui.steps} style={{ margin: 0 }}>
         {studio
-          ? <><li>Import a GeoJSON file — or drop it on the map.</li><li>Check <strong>Validate</strong> and the Objects table.</li><li>Use <strong>Export</strong> to download GeoJSON.</li></>
-          : <><li>Generate a world, or open the sample.</li><li>Select regions to rename and recolour them.</li><li>Use <strong>Export</strong> for PNG, SVG or JSON.</li></>}
+          ? (advanced
+            ? <><li>Import a GeoJSON file — or drop it on the map.</li><li>Check <strong>Validate</strong> and the Objects table.</li><li>Use <strong>Export</strong> to download GeoJSON.</li></>
+            : <><li>Import a GeoJSON file — or drop it on the map.</li><li>Click a feature to edit it.</li><li>Use <strong>Export</strong> to download your map.</li></>)
+          : <><li>Generate a world, or open the sample.</li><li>Click a region to rename and recolour it.</li><li>Use <strong>Export</strong> for PNG, SVG or JSON.</li></>}
       </ol>
     </section>}
     <section className={ui.section} aria-label={studio ? 'Dataset' : 'World document'}>
       <h3 className={ui.sectionTitle}>{studio ? 'Dataset' : 'World document'}</h3>
       <dl className={ui.kv}>
-        <dt>Features</dt><dd>{doc.features.length}</dd>
-        <dt>Coordinates</dt><dd>{doc.dataset ? 'OGC:CRS84' : 'Document space'}</dd>
-        {advanced && <><dt>Axis order</dt><dd>{doc.dataset ? 'Longitude, latitude' : 'x right, y down'}</dd>
-          <dt>Geometry</dt><dd>{doc.dataset ? 'Polygons & holes' : 'Polygons, labels, markers'}</dd></>}
-        <dt>{doc.dataset ? 'Bounds' : 'Size'}</dt><dd>{doc.dataset ? `${fixed(doc.dataset.bounds[0])}, ${fixed(doc.dataset.bounds[1])} → ${fixed(doc.dataset.bounds[2])}, ${fixed(doc.dataset.bounds[3])}` : `${doc.width} × ${doc.height}`}</dd>
+        <dt>{advanced ? 'Features' : 'Objects'}</dt><dd>{doc.features.length}</dd>
+        {advanced && <>
+          <dt>Coordinates</dt><dd>{doc.dataset ? 'OGC:CRS84' : 'Document space'}</dd>
+          <dt>Axis order</dt><dd>{doc.dataset ? 'Longitude, latitude' : 'x right, y down'}</dd>
+          <dt>Geometry</dt><dd>{doc.dataset ? 'Polygons & holes' : 'Polygons, labels, markers'}</dd>
+          <dt>{doc.dataset ? 'Bounds' : 'Size'}</dt><dd>{doc.dataset ? `${fixed(doc.dataset.bounds[0])}, ${fixed(doc.dataset.bounds[1])} → ${fixed(doc.dataset.bounds[2])}, ${fixed(doc.dataset.bounds[3])}` : `${doc.width} × ${doc.height}`}</dd>
+        </>}
       </dl>
     </section>
     <section className={ui.section} aria-label="Document actions">

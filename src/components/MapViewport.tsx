@@ -12,7 +12,7 @@ import {
 } from "react";
 import styles from "./MapViewport.module.css";
 import type { Readout } from "./workspace/readout";
-import { revealBounds, type WorldBounds } from "./workspace/viewportReveal";
+import { revealBoundsInInsets, withInsets, NO_INSETS, type Insets, type WorldBounds } from "./workspace/viewportReveal";
 
 import {
   fitViewport,
@@ -24,7 +24,6 @@ import {
 } from "@/lib/geometry/transforms";
 import {
   panViewport,
-  resetViewport,
   zoomViewportAtCenter,
   zoomViewportAtPointer,
 } from "@/lib/geometry/viewport";
@@ -43,6 +42,10 @@ const INITIAL_SIZE: Size = { width: 0, height: 0 };
 const INITIAL_VIEWPORT: Viewport = { x: 0, y: 0, scale: 1 };
 const VIEWPORT_PADDING = 48;
 
+function fitInInsets(map: { width: number; height: number }, size: Size, insets: Insets): Viewport {
+  return withInsets(size, insets, (visible) => fitViewport({ x: 0, y: 0, width: map.width, height: map.height }, visible, VIEWPORT_PADDING));
+}
+
 export interface ViewportController {
   zoomIn(): void;
   zoomOut(): void;
@@ -56,6 +59,8 @@ export interface MapViewportProps {
   highlightedFeatureIds?: ReadonlySet<string>;
   /** Receives the imperative controller on mount and null on unmount. */
   onController?: (controller: ViewportController | null) => void;
+  /** Pixels of this canvas currently covered by floating panels; fit and reveal aim for the visible remainder. */
+  getInsets?: () => Insets;
   readout?: Readout;
   onRejectedPoint?: () => void;
   onDeleteFeature?: (featureId: string) => void;
@@ -92,6 +97,7 @@ export const MapViewport = memo(function MapViewport({
   map,
   highlightedFeatureIds,
   onController,
+  getInsets,
   readout,
   onRejectedPoint,
   onDeleteFeature,
@@ -152,9 +158,9 @@ export const MapViewport = memo(function MapViewport({
   );
 
   // Latest props/state for handlers that must keep a stable identity (memoised features).
-  const live = useRef({ mode, map, scale: INITIAL_VIEWPORT.scale, onSelectFeature, onFeatureDragStart, onVertexDragStart, onDeleteFeature });
+  const live = useRef({ getInsets, mode, map, scale: INITIAL_VIEWPORT.scale, onSelectFeature, onFeatureDragStart, onVertexDragStart, onDeleteFeature });
   useEffect(() => {
-    live.current = { mode, map, scale: viewport.scale, onSelectFeature, onFeatureDragStart, onVertexDragStart, onDeleteFeature };
+    live.current = { getInsets, mode, map, scale: viewport.scale, onSelectFeature, onFeatureDragStart, onVertexDragStart, onDeleteFeature };
   });
 
   useEffect(() => {
@@ -166,8 +172,8 @@ export const MapViewport = memo(function MapViewport({
     onController({
       zoomIn: () => setViewport((current) => zoomViewportAtCenter(current, sizeRef.current, 1.25)),
       zoomOut: () => setViewport((current) => zoomViewportAtCenter(current, sizeRef.current, 1 / 1.25)),
-      fit: () => setViewport(resetViewport({ width: live.current.map.width, height: live.current.map.height }, sizeRef.current, VIEWPORT_PADDING)),
-      reveal: (bounds) => setViewport((current) => revealBounds(current, sizeRef.current, bounds, VIEWPORT_PADDING)),
+      fit: () => setViewport(fitInInsets(live.current.map, sizeRef.current, live.current.getInsets?.() ?? NO_INSETS)),
+      reveal: (bounds) => setViewport((current) => revealBoundsInInsets(current, sizeRef.current, bounds, live.current.getInsets?.() ?? NO_INSETS, VIEWPORT_PADDING)),
     });
     return () => onController(null);
   }, [onController]);
@@ -273,11 +279,7 @@ export const MapViewport = memo(function MapViewport({
       setSize(nextSize);
       setViewport((current) => {
         if (firstMeasurement) {
-          return fitViewport(
-            { x: 0, y: 0, width: map.width, height: map.height },
-            nextSize,
-            VIEWPORT_PADDING,
-          );
+          return fitInInsets({ width: map.width, height: map.height }, nextSize, live.current.getInsets?.() ?? NO_INSETS);
         }
         return resizeViewport(current, previousSize, nextSize);
       });

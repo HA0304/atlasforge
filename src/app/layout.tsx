@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AtlasForge — Developer Studio & World Sandbox",
+  title: "AtlasForge — World Studio & Developer Studio",
   description: "Validate and edit geographic datasets, or generate fictional worlds, with a shared vector workspace.",
 };
 
