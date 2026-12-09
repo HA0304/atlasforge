@@ -20,7 +20,7 @@ function ExportMenu() {
   const run = (action: () => void) => { setOpen(false); action(); };
   const geographic = !!ws.doc.dataset;
   return <div className={styles.menuAnchor} ref={root}>
-    <button ref={trigger} className={ui.btnPrimary} aria-haspopup="true" aria-expanded={open} aria-controls="export-menu" onClick={() => setOpen(!open)}><Icon name="export" /> Export <Icon name="chevronDown" size={14} /></button>
+    <button ref={trigger} className={ui.btnPrimary} aria-haspopup="true" aria-expanded={open} aria-controls="export-menu" aria-label="Export" onClick={() => setOpen(!open)}><Icon name="export" /> <span className={styles.btnLabel}>Export</span> <Icon name="chevronDown" size={14} /></button>
     {open && <div id="export-menu" className={ui.menu} role="group" aria-label="Export formats">
       <div className={ui.menuLabel}>Data</div>
       <button data-first className={ui.menuItem} disabled={!geographic} onClick={() => run(ws.exportGeographic)}><span>GeoJSON <span className={ui.menuNote}>.geojson · CRS84</span></span></button>
@@ -50,14 +50,14 @@ export function TitleBars() {
     <header className={styles.bar1}>
       <a href="/studio" className={styles.brand} aria-label="AtlasForge home"><Mark /> <span>AtlasForge</span></a>
       <nav aria-label="Workspaces" className={styles.workspaces}>
-        <a href="/studio" aria-current={workspace === 'studio' ? 'page' : undefined}>Developer Studio</a>
-        <a href="/sandbox" aria-current={workspace === 'sandbox' ? 'page' : undefined}>World Sandbox</a>
+        <a href="/studio" aria-current={workspace === 'studio' ? 'page' : undefined}><span className={styles.long}>Developer </span>Studio</a>
+        <a href="/sandbox" aria-current={workspace === 'sandbox' ? 'page' : undefined}><span className={styles.long}>World </span>Sandbox</a>
       </nav>
       <span className={styles.spacer} />
       <div className={styles.segment} role="group" aria-label="Interface mode">
         {(['simple', 'advanced'] as const).map(mode => <button key={mode} aria-pressed={ws.interfaceMode === mode} onClick={() => ws.setMode(mode)}>{mode === 'simple' ? 'Simple' : 'Advanced'}</button>)}
       </div>
-      <button className={ui.iconBtn} aria-label="Cloud maps and history" title="Cloud maps and history" onClick={() => { ws.setCategory('History'); ws.setPanelOpen(true); }}><Icon name="cloud" /></button>
+      <button className={`${ui.iconBtn} ${styles.wideOnly}`} aria-label="Cloud maps and history" title="Cloud maps and history" onClick={() => { ws.setCategory('History'); ws.setPanelOpen(true); }}><Icon name="cloud" /></button>
       <button className={ui.iconBtn} aria-label={`Switch to ${nextTheme} theme`} title={`Switch to ${nextTheme} theme`} onClick={() => ws.setTheme(nextTheme)}><Icon name={theme === 'light' ? 'moon' : 'sun'} /></button>
     </header>
     <div className={styles.bar2} role="group" aria-label="Document">
@@ -75,7 +75,7 @@ export function TitleBars() {
         <button className={ui.iconBtn} aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled={!ws.history.past.length} onClick={ws.undo}><Icon name="undo" /></button>
         <button className={ui.iconBtn} aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)" disabled={!ws.history.future.length} onClick={ws.redo}><Icon name="redo" /></button>
         <span className={styles.divider} aria-hidden="true" />
-        <button className={ui.btn} onClick={() => ws.openImport()}><Icon name="import" /> Import</button>
+        <button className={ui.btn} aria-label="Import" onClick={() => ws.openImport()}><Icon name="import" /> <span className={styles.btnLabel}>Import</span></button>
         <ExportMenu />
         <span className={styles.divider} aria-hidden="true" />
         <button className={ui.iconBtn} aria-label={ws.panelOpen ? 'Hide panel' : 'Show panel'} title={ws.panelOpen ? 'Hide panel' : 'Show panel'} aria-controls="workspace-properties" aria-expanded={ws.panelOpen} onClick={() => ws.setPanelOpen(!ws.panelOpen)}><Icon name="panel" /></button>

@@ -120,6 +120,10 @@ await p.context().close();
 // 8 responsive
 for(const [w,h,n] of [[1366,768,'12-studio-1366x768'],[900,800,'13-studio-900'],[390,844,'14-studio-390']]){p=await open('/studio',w,h);await shot(p,n);
  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);ok(`no horizontal page scroll @${w}`,!overflow);
+ const bars=await p.evaluate(()=>{const vw=window.innerWidth;const t=document.querySelector('input[aria-label="Document name"]').getBoundingClientRect().width;
+  const off=[...document.querySelectorAll('header button, header a, [aria-label="Document"] button')].filter(e=>e.offsetParent).filter(e=>{const r=e.getBoundingClientRect();return r.right>vw+1||r.left<-1;}).map(e=>e.getAttribute('aria-label')||e.textContent.trim());
+  const overlap=(()=>{const ti=document.querySelector('input[aria-label="Document name"]').getBoundingClientRect();const u=document.querySelector('button[aria-label="Undo"]').getBoundingClientRect();return ti.right>u.left+1;})();return {t,off,overlap};});
+ ok(`title bars fit without clipping or overlap @${w}`,bars.t>=80&&!bars.off.length&&!bars.overlap,JSON.stringify(bars));
  if(w===390){await p.getByRole('button',{name:/Show panel|Properties|panel/i}).first().click().catch(()=>{});await p.waitForTimeout(400);await shot(p,'16-studio-390-drawer');}
  await p.context().close();}
 p=await open('/sandbox',390,844);await shot(p,'15-sandbox-390');await p.context().close();
